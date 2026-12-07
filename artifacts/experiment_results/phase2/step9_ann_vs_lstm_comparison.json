@@ -1,0 +1,45 @@
+{
+  "selection_criterion": "Validation RMSE (lower is better)",
+  "selected_model": "LSTM",
+  "models": {
+    "ANN": {
+      "parameter_count": 12417,
+      "training_time_sec": 26.333,
+      "epochs_trained": 35,
+      "validation_metrics": {
+        "mae": 12.7478,
+        "rmse": 17.2592,
+        "r2": 0.8291,
+        "mean_residual": -0.3337,
+        "std_residual": 17.2559
+      },
+      "test_metrics_clipped_125": {
+        "mae": 12.0668,
+        "rmse": 17.5276,
+        "r2": 0.8087,
+        "mean_residual": -2.553,
+        "std_residual": 17.3406
+      }
+    },
+    "LSTM": {
+      "parameter_count": 33985,
+      "training_time_sec": 132.043,
+      "epochs_trained": 29,
+      "validation_metrics": {
+        "mae": 8.3242,
+        "rmse": 11.4915,
+        "r2": 0.9243,
+        "mean_residual": 0.1689,
+        "std_residual": 11.4902
+      },
+      "test_metrics_clipped_125": {
+        "mae": 9.4578,
+        "rmse": 13.3181,
+        "r2": 0.8895,
+        "mean_residual": -2.3519,
+        "std_residual": 13.1088
+      }
+    }
+  },
+  "sequence_learning_analysis": "LSTM consumes a 30-cycle chronological window (shape: 30 x n_features) so it captures degradation trajectory, rate of sensor drift, and temporal context, whereas the ANN only observes a single cycle snapshot."
+}

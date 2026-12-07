@@ -1,0 +1,12 @@
+{
+  "python_version": "3.14.7",
+  "tensorflow_version": "2.22.0-rc1",
+  "keras_version": "3.16.0.dev2026112603",
+  "gpu_available": false,
+  "gpu_devices": [],
+  "cpu_devices": [
+    "/physical_device:CPU:0"
+  ],
+  "phase1_artifacts_verified": true,
+  "phase1_version_manifest": "artifacts/models/v1.0.0/model_version.json"
+}

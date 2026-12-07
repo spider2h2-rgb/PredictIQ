@@ -1,0 +1,155 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Machine Detail — PredictIQ{% endblock %}
+{% block page_title %}Machine Health & Maintenance{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <a href="/machines/" class="text-xs font-medium text-emerald-400 hover:underline">← Back to Machine Fleet</a>
+  <div class="flex items-center gap-2">
+    <button id="exportMachinePdf" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25">
+      Export Machine PDF
+    </button>
+    <button id="exportMachineCsv" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+      Export Machine CSV
+    </button>
+  </div>
+</div>
+
+<div id="detailError" class="mb-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 class="text-sm font-semibold text-white">Machine Profile</h3>
+    <div id="machineProfile" class="mt-4 space-y-2 text-sm text-slate-300">Loading...</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 class="text-sm font-semibold text-white">Latest AI Health Indicators</h3>
+    <div id="machineAiHealth" class="mt-4 space-y-3 text-sm text-slate-300">Loading...</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 class="text-sm font-semibold text-white">Log Maintenance Activity</h3>
+    <form id="maintForm" class="mt-4 space-y-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Maintenance Type</label>
+        <input id="maintType" type="text" required placeholder="e.g. Tool Replacement"
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Notes</label>
+        <textarea id="maintNotes" rows="2" placeholder="Inspection findings..."
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></textarea>
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+        Save Maintenance Log
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <h3 class="text-sm font-semibold text-white">Recommended Maintenance Actions</h3>
+  <div id="machineRecommendations" class="mt-4 text-sm text-slate-300">Loading...</div>
+</div>
+
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <h3 class="text-sm font-semibold text-white">Maintenance History</h3>
+  <div id="maintHistory" class="mt-4 space-y-2 text-sm text-slate-300">Loading...</div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  const MACHINE_ID = Number("{{ machine_id }}");
+
+  async function loadDetail() {
+    try {
+      const data = await window.PredictIQ.request(`/machines/${MACHINE_ID}/health/`);
+      const m = data.machine;
+      document.getElementById("machineProfile").innerHTML = `
+        <div class="flex justify-between"><span>Code:</span><span class="font-semibold text-white">${window.PredictIQ.escapeHtml(m.machine_code)}</span></div>
+        <div class="flex justify-between"><span>Name:</span><span>${window.PredictIQ.escapeHtml(m.name)}</span></div>
+        <div class="flex justify-between"><span>Type:</span><span>${m.machine_type}</span></div>
+        <div class="flex justify-between"><span>Location:</span><span>${window.PredictIQ.escapeHtml(m.location)}</span></div>
+        <div class="flex justify-between"><span>Status:</span><span>${window.PredictIQ.statusBadge(m.status)}</span></div>
+      `;
+
+      const ml = data.latest_ml_prediction;
+      const dl = data.latest_dl_prediction;
+      document.getElementById("machineAiHealth").innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3">
+          <div class="text-xs uppercase text-slate-400">Phase 1 ML (Failure Risk)</div>
+          <div class="mt-1 font-semibold text-white">${ml ? window.PredictIQ.formatProb(ml.failure_probability) : "Not run yet"}</div>
+        </div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3">
+          <div class="text-xs uppercase text-slate-400">Phase 2 DL (Remaining Useful Life)</div>
+          <div class="mt-1 font-semibold text-white">${dl ? `${dl.predicted_rul} ${dl.rul_unit}` : "Not run yet"}</div>
+        </div>
+        <div class="text-xs text-slate-400">Open Alerts: <span class="font-semibold text-amber-300">${data.unresolved_alerts_count}</span></div>
+      `;
+
+      document.getElementById("machineRecommendations").innerHTML = window.PredictIQ.renderRecommendations(data.recommendations || []);
+
+      const logs = data.recent_maintenance || [];
+      document.getElementById("maintHistory").innerHTML = logs.length
+        ? logs.map((l) => `
+            <div class="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5">
+              <div class="flex justify-between font-medium text-white">
+                <span>${window.PredictIQ.escapeHtml(l.maintenance_type)}</span>
+                <span class="text-xs text-slate-400">${window.PredictIQ.formatDate(l.performed_at)}</span>
+              </div>
+              <div class="text-xs text-slate-400">${window.PredictIQ.escapeHtml(l.notes || "No notes")}</div>
+            </div>
+          `).join("")
+        : `<p class="text-slate-400">No maintenance logs recorded yet.</p>`;
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  }
+
+  document.getElementById("maintForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await window.PredictIQ.request(`/machines/${MACHINE_ID}/maintenance/`, {
+        method: "POST",
+        body: JSON.stringify({
+          maintenance_type: document.getElementById("maintType").value.trim(),
+          notes: document.getElementById("maintNotes").value.trim(),
+          performed_at: new Date().toISOString(),
+        }),
+      });
+      document.getElementById("maintForm").reset();
+      await loadDetail();
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("exportMachinePdf").addEventListener("click", async () => {
+    try {
+      await window.PredictIQ.downloadFile(`/predictions/reports/export/?export_format=pdf&machine_id=${MACHINE_ID}`, `predictiq_machine_${MACHINE_ID}.pdf`);
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("exportMachineCsv").addEventListener("click", async () => {
+    try {
+      await window.PredictIQ.downloadFile(`/predictions/reports/export/?export_format=csv&machine_id=${MACHINE_ID}`, `predictiq_machine_${MACHINE_ID}.csv`);
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", loadDetail);
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Node dependencies
+node_modules/
+
+# Django local database
+db.sqlite3
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# IDE / Editor settings
+.vscode/
+.idea/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Data files (keep directory placeholders)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/nasa_cmapss/
+data/raw/nasa_cmapss/*
+!data/raw/nasa_cmapss/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/cmapss_fd001/
+data/processed/cmapss_fd001/*
+!data/processed/cmapss_fd001/.gitkeep
+
+# Serialized model & scaler binaries (keep directory placeholder)
+artifacts/models/**/*.joblib
+artifacts/models/**/*.pkl
+artifacts/models/**/*.keras
+artifacts/experiment_results/phase2/checkpoints/
+!artifacts/models/.gitkeep
+artifacts/scalers/*.joblib
+!artifacts/scalers/.gitkeep
+
+# Local demo media, PDF guides, databases & logs
+*.mp4
+PredictIQ_*_Guide.pdf
+*.sqlite3
+*.log

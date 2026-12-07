@@ -1,0 +1,208 @@
+{
+  "correlation_threshold": 0.95,
+  "engineered_feature_docs": {
+    "temp_diff_K": {
+      "formula": "Process temperature [K] - Air temperature [K]",
+      "justification": "Thermal differential governing heat transfer; low temperature delta under high torque drives Heat Dissipation Failure (HDF)."
+    },
+    "power_W": {
+      "formula": "Torque [Nm] * Rotational speed [rpm] * (2 * pi / 60)",
+      "justification": "Mechanical shaft power in Watts (P = tau * omega); extreme low or high power directly governs Power Failure (PWF)."
+    },
+    "overstrain_Nm_min": {
+      "formula": "Torque [Nm] * Tool wear [min]",
+      "justification": "Cumulative mechanical overstrain product; directly drives Overstrain Failure (OSF)."
+    },
+    "temp_ratio": {
+      "formula": "Process temperature [K] / Air temperature [K]",
+      "justification": "Candidate dimensionless thermal ratio evaluated against temp_diff_K for redundancy."
+    },
+    "torque_speed_ratio": {
+      "formula": "Torque [Nm] / Rotational speed [rpm]",
+      "justification": "Candidate mechanical load-to-speed ratio evaluated for collinearity with Torque [Nm]."
+    }
+  },
+  "selected_engineered_features": [
+    "temp_diff_K",
+    "overstrain_Nm_min"
+  ],
+  "dropped_engineered_features": {
+    "power_W": {
+      "reason": "Redundant high collinearity (|r|=0.9790 > 0.95) with 'Torque [Nm]'.",
+      "max_abs_corr": 0.979,
+      "correlated_with": "Torque [Nm]",
+      "mutual_information": 0.046221
+    },
+    "temp_ratio": {
+      "reason": "Redundant high collinearity (|r|=0.9990 > 0.95) with 'temp_diff_K'.",
+      "max_abs_corr": 0.999,
+      "correlated_with": "temp_diff_K",
+      "mutual_information": 0.011054
+    },
+    "torque_speed_ratio": {
+      "reason": "Redundant high collinearity (|r|=0.9930 > 0.95) with 'Torque [Nm]'.",
+      "max_abs_corr": 0.993,
+      "correlated_with": "Torque [Nm]",
+      "mutual_information": 0.048419
+    }
+  },
+  "final_numeric_features": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "temp_diff_K",
+    "overstrain_Nm_min"
+  ],
+  "final_categorical_features": [
+    "Type"
+  ],
+  "mutual_information_scores": {
+    "Air temperature [K]": 0.006706,
+    "Process temperature [K]": 0.002411,
+    "Rotational speed [rpm]": 0.037112,
+    "Torque [Nm]": 0.04571,
+    "Tool wear [min]": 0.011383,
+    "temp_diff_K": 0.008167,
+    "power_W": 0.046221,
+    "overstrain_Nm_min": 0.03333,
+    "temp_ratio": 0.011054,
+    "torque_speed_ratio": 0.048419
+  },
+  "target_correlations": {
+    "Air temperature [K]": 0.086,
+    "Process temperature [K]": 0.0389,
+    "Rotational speed [rpm]": -0.0333,
+    "Torque [Nm]": 0.1876,
+    "Tool wear [min]": 0.1013,
+    "temp_diff_K": -0.1148,
+    "power_W": 0.1726,
+    "overstrain_Nm_min": 0.1859,
+    "temp_ratio": -0.1146,
+    "torque_speed_ratio": 0.2031
+  },
+  "correlation_matrix": {
+    "Air temperature [K]": {
+      "Air temperature [K]": 1.0,
+      "Process temperature [K]": 0.8775,
+      "Rotational speed [rpm]": 0.0241,
+      "Torque [Nm]": -0.0163,
+      "Tool wear [min]": 0.0125,
+      "temp_diff_K": -0.7031,
+      "power_W": -0.0134,
+      "overstrain_Nm_min": 0.0074,
+      "temp_ratio": -0.7344,
+      "torque_speed_ratio": -0.0169
+    },
+    "Process temperature [K]": {
+      "Air temperature [K]": 0.8775,
+      "Process temperature [K]": 1.0,
+      "Rotational speed [rpm]": 0.0183,
+      "Torque [Nm]": -0.0157,
+      "Tool wear [min]": 0.0142,
+      "temp_diff_K": -0.276,
+      "power_W": -0.0131,
+      "overstrain_Nm_min": 0.0075,
+      "temp_ratio": -0.3191,
+      "torque_speed_ratio": -0.0166
+    },
+    "Rotational speed [rpm]": {
+      "Air temperature [K]": 0.0241,
+      "Process temperature [K]": 0.0183,
+      "Rotational speed [rpm]": 1.0,
+      "Torque [Nm]": -0.8738,
+      "Tool wear [min]": -0.0023,
+      "temp_diff_K": -0.0211,
+      "power_W": -0.8056,
+      "overstrain_Nm_min": -0.3301,
+      "temp_ratio": -0.0216,
+      "torque_speed_ratio": -0.8809
+    },
+    "Torque [Nm]": {
+      "Air temperature [K]": -0.0163,
+      "Process temperature [K]": -0.0157,
+      "Rotational speed [rpm]": -0.8738,
+      "Torque [Nm]": 1.0,
+      "Tool wear [min]": -0.0044,
+      "temp_diff_K": 0.0093,
+      "power_W": 0.979,
+      "overstrain_Nm_min": 0.3739,
+      "temp_ratio": 0.0099,
+      "torque_speed_ratio": 0.993
+    },
+    "Tool wear [min]": {
+      "Air temperature [K]": 0.0125,
+      "Process temperature [K]": 0.0142,
+      "Rotational speed [rpm]": -0.0023,
+      "Torque [Nm]": -0.0044,
+      "Tool wear [min]": 1.0,
+      "temp_diff_K": -0.0041,
+      "power_W": -0.0049,
+      "overstrain_Nm_min": 0.8981,
+      "temp_ratio": -0.0047,
+      "torque_speed_ratio": -0.0043
+    },
+    "temp_diff_K": {
+      "Air temperature [K]": -0.7031,
+      "Process temperature [K]": -0.276,
+      "Rotational speed [rpm]": -0.0211,
+      "Torque [Nm]": 0.0093,
+      "Tool wear [min]": -0.0041,
+      "temp_diff_K": 1.0,
+      "power_W": 0.0074,
+      "overstrain_Nm_min": -0.0037,
+      "temp_ratio": 0.999,
+      "torque_speed_ratio": 0.0092
+    },
+    "power_W": {
+      "Air temperature [K]": -0.0134,
+      "Process temperature [K]": -0.0131,
+      "Rotational speed [rpm]": -0.8056,
+      "Torque [Nm]": 0.979,
+      "Tool wear [min]": -0.0049,
+      "temp_diff_K": 0.0074,
+      "power_W": 1.0,
+      "overstrain_Nm_min": 0.3653,
+      "temp_ratio": 0.0079,
+      "torque_speed_ratio": 0.9494
+    },
+    "overstrain_Nm_min": {
+      "Air temperature [K]": 0.0074,
+      "Process temperature [K]": 0.0075,
+      "Rotational speed [rpm]": -0.3301,
+      "Torque [Nm]": 0.3739,
+      "Tool wear [min]": 0.8981,
+      "temp_diff_K": -0.0037,
+      "power_W": 0.3653,
+      "overstrain_Nm_min": 1.0,
+      "temp_ratio": -0.0041,
+      "torque_speed_ratio": 0.3717
+    },
+    "temp_ratio": {
+      "Air temperature [K]": -0.7344,
+      "Process temperature [K]": -0.3191,
+      "Rotational speed [rpm]": -0.0216,
+      "Torque [Nm]": 0.0099,
+      "Tool wear [min]": -0.0047,
+      "temp_diff_K": 0.999,
+      "power_W": 0.0079,
+      "overstrain_Nm_min": -0.0041,
+      "temp_ratio": 1.0,
+      "torque_speed_ratio": 0.0098
+    },
+    "torque_speed_ratio": {
+      "Air temperature [K]": -0.0169,
+      "Process temperature [K]": -0.0166,
+      "Rotational speed [rpm]": -0.8809,
+      "Torque [Nm]": 0.993,
+      "Tool wear [min]": -0.0043,
+      "temp_diff_K": 0.0092,
+      "power_W": 0.9494,
+      "overstrain_Nm_min": 0.3717,
+      "temp_ratio": 0.0098,
+      "torque_speed_ratio": 1.0
+    }
+  },
+  "correlation_plot_path": "artifacts/experiment_results/step6_engineered_correlations.png"
+}

@@ -1,0 +1,73 @@
+project:
+  name: PredictIQ
+  phase: 1
+  description: AI-Powered Predictive Maintenance System using the AI4I 2020 dataset
+  random_state: 42
+
+paths:
+  raw_data_dir: data/raw
+  processed_data_dir: data/processed
+  models_dir: artifacts/models
+  experiment_results_dir: artifacts/experiment_results
+
+dataset:
+  name: AI4I 2020 Predictive Maintenance Dataset
+  source_url: https://archive.ics.uci.edu/ml/machine-learning-databases/00601/ai4i2020.csv
+  raw_filename: ai4i2020.csv
+  target_column: Machine failure
+  id_columns:
+    - UDI
+    - Product ID
+  failure_mode_columns:
+    - TWF
+    - HDF
+    - PWF
+    - OSF
+    - RNF
+  feature_columns:
+    - Type
+    - Air temperature [K]
+    - Process temperature [K]
+    - Rotational speed [rpm]
+    - Torque [Nm]
+    - Tool wear [min]
+
+preprocessing:
+  train_size: 0.70
+  val_size: 0.15
+  test_size: 0.15
+  stratify: true
+  categorical_features:
+    - Type
+  numeric_features:
+    - Air temperature [K]
+    - Process temperature [K]
+    - Rotational speed [rpm]
+    - Torque [Nm]
+    - Tool wear [min]
+
+feature_engineering:
+  correlation_threshold: 0.95
+
+modeling:
+  cv_folds: 5
+  scoring: average_precision
+  n_iter: 15
+  model_version: "1.0.0"
+
+phase2:
+  dataset_name: NASA C-MAPSS FD001
+  subset: FD001
+  primary_zip_url: https://data.nasa.gov/docs/legacy/CMAPSSData.zip
+  fallback_base_url: https://raw.githubusercontent.com/edwardzjl/CMAPSSData/master
+  raw_dir: data/raw/nasa_cmapss
+  processed_dir: data/processed/cmapss_fd001
+  scalers_dir: artifacts/scalers
+  results_dir: artifacts/experiment_results/phase2
+  val_engine_ratio: 0.20
+  rul_cap: 125
+  window_size: 30
+  max_epochs: 35
+  early_stopping_patience: 7
+  model_version: "1.0.0"
+

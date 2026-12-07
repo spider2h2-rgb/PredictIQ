@@ -1,0 +1,259 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Sensors — PredictIQ{% endblock %}
+{% block page_title %}Sensor Monitoring & Telemetry{% endblock %}
+
+{% block content %}
+<div id="sensorMsg" class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"></div>
+
+<!-- Live IoT Stream Bar -->
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <span id="sensorSimStatus" class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs font-medium text-slate-300">
+      <span class="h-2 w-2 rounded-full bg-slate-500"></span> Live IoT Stream: Off
+    </span>
+    <span class="text-xs text-slate-400">Streams realistic sensor readings into MySQL and updates all 5 charts live.</span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <select id="sensorSimMode" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+      <option value="mixed" selected>Mixed Load</option>
+      <option value="normal">Normal Load</option>
+      <option value="stress">Fault Stress</option>
+    </select>
+    <button id="sensorSimToggle" type="button" class="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">
+      Start Live Stream
+    </button>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+  <!-- Sensor Ingestion Form -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 class="text-sm font-semibold text-white">Ingest Sensor Reading</h3>
+    <form id="sensorForm" class="mt-4 space-y-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Machine</label>
+        <select id="sensorMachine" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Air Temp [K]</label>
+          <input id="airTemp" type="number" step="0.1" value="298.5" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Process Temp [K]</label>
+          <input id="procTemp" type="number" step="0.1" value="309.1" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">RPM</label>
+          <input id="rpm" type="number" value="1520" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Torque [Nm]</label>
+          <input id="torque" type="number" step="0.1" value="42.5" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Wear [min]</label>
+          <input id="wear" type="number" value="45" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+        Record Reading
+      </button>
+    </form>
+  </div>
+
+  <!-- Filters -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5 xl:col-span-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold text-white">Filter Telemetry History</h3>
+      <div class="flex flex-wrap gap-2">
+        <select id="filterMachine" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+          <option value="">All Machines</option>
+        </select>
+        <input id="startDate" type="date" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white" />
+        <input id="endDate" type="date" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white" />
+        <button id="applySensorFilter" type="button" class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">Apply</button>
+      </div>
+    </div>
+    <div class="mt-4 overflow-x-auto max-h-64">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-800 uppercase text-slate-400">
+          <tr>
+            <th class="py-2 pr-3">Machine</th>
+            <th class="py-2 pr-3">Air [K]</th>
+            <th class="py-2 pr-3">Proc [K]</th>
+            <th class="py-2 pr-3">RPM</th>
+            <th class="py-2 pr-3">Torque</th>
+            <th class="py-2 pr-3">Wear</th>
+            <th class="py-2">Recorded</th>
+          </tr>
+        </thead>
+        <tbody id="sensorHistoryBody" class="divide-y divide-slate-800 text-slate-300"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 5 Sensor Charts -->
+<div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h4 class="text-xs font-semibold text-slate-300">Air Temperature [K]</h4><div class="mt-2 h-48"><canvas id="chartAir"></canvas></div></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h4 class="text-xs font-semibold text-slate-300">Process Temperature [K]</h4><div class="mt-2 h-48"><canvas id="chartProc"></canvas></div></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h4 class="text-xs font-semibold text-slate-300">Rotational Speed [rpm]</h4><div class="mt-2 h-48"><canvas id="chartRpm"></canvas></div></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h4 class="text-xs font-semibold text-slate-300">Torque [Nm]</h4><div class="mt-2 h-48"><canvas id="chartTorque"></canvas></div></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><h4 class="text-xs font-semibold text-slate-300">Tool Wear [min]</h4><div class="mt-2 h-48"><canvas id="chartWear"></canvas></div></div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  const charts = {};
+  function renderLineChart(canvasId, label, labels, values, color) {
+    if (charts[canvasId]) charts[canvasId].destroy();
+    const ctx = document.getElementById(canvasId).getContext("2d");
+    charts[canvasId] = new Chart(ctx, {
+      type: "line",
+      data: { labels, datasets: [{ label, data: values, borderColor: color, tension: 0.25 }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } },
+      },
+    });
+  }
+
+  async function initMachines() {
+    const data = await window.PredictIQ.request("/machines/");
+    const rows = data.results || [];
+    const formSel = document.getElementById("sensorMachine");
+    const filterSel = document.getElementById("filterMachine");
+    formSel.innerHTML = rows.length
+      ? rows.map((m) => `<option value="${m.id}" data-type="${m.machine_type}">${m.machine_code} — ${m.name}</option>`).join("")
+      : `<option value="">Register a machine first</option>`;
+    filterSel.innerHTML = `<option value="">All Machines</option>` + rows.map((m) => `<option value="${m.id}">${m.machine_code}</option>`).join("");
+  }
+
+  async function loadSensors() {
+    const params = new URLSearchParams();
+    const m = document.getElementById("filterMachine").value;
+    const s = document.getElementById("startDate").value;
+    const e = document.getElementById("endDate").value;
+    if (m) params.set("machine_id", m);
+    if (s) params.set("start_date", s);
+    if (e) params.set("end_date", e);
+
+    const data = await window.PredictIQ.request(`/sensors/history/?${params.toString()}`);
+    const rows = data.results || [];
+    const tbody = document.getElementById("sensorHistoryBody");
+    tbody.innerHTML = rows.length
+      ? rows.map((r) => `
+          <tr>
+            <td class="py-2 pr-3 font-medium text-white">${window.PredictIQ.escapeHtml(r.machine_code)}</td>
+            <td class="py-2 pr-3">${r.air_temperature_k}</td>
+            <td class="py-2 pr-3">${r.process_temperature_k}</td>
+            <td class="py-2 pr-3">${r.rotational_speed_rpm}</td>
+            <td class="py-2 pr-3">${r.torque_nm}</td>
+            <td class="py-2 pr-3">${r.tool_wear_min}</td>
+            <td class="py-2">${window.PredictIQ.formatDate(r.recorded_at)}</td>
+          </tr>
+        `).join("")
+      : `<tr><td colspan="7" class="py-4 text-center text-slate-400">No sensor readings recorded.</td></tr>`;
+
+    const ordered = [...rows].reverse();
+    const labels = ordered.map((r) => `#${r.id}`);
+    renderLineChart("chartAir", "Air Temp [K]", labels, ordered.map((r) => r.air_temperature_k), "#38bdf8");
+    renderLineChart("chartProc", "Process Temp [K]", labels, ordered.map((r) => r.process_temperature_k), "#f59e0b");
+    renderLineChart("chartRpm", "RPM", labels, ordered.map((r) => r.rotational_speed_rpm), "#a78bfa");
+    renderLineChart("chartTorque", "Torque [Nm]", labels, ordered.map((r) => r.torque_nm), "#10b981");
+    renderLineChart("chartWear", "Tool Wear [min]", labels, ordered.map((r) => r.tool_wear_min), "#f43f5e");
+  }
+
+  document.getElementById("sensorForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const sel = document.getElementById("sensorMachine");
+    const productType = sel.options[sel.selectedIndex]?.dataset.type || "M";
+    const msgEl = document.getElementById("sensorMsg");
+    try {
+      await window.PredictIQ.request("/sensors/readings/", {
+        method: "POST",
+        body: JSON.stringify({
+          machine: Number(sel.value),
+          product_type: productType,
+          air_temperature_k: Number(document.getElementById("airTemp").value),
+          process_temperature_k: Number(document.getElementById("procTemp").value),
+          rotational_speed_rpm: Number(document.getElementById("rpm").value),
+          torque_nm: Number(document.getElementById("torque").value),
+          tool_wear_min: Number(document.getElementById("wear").value),
+        }),
+      });
+      msgEl.textContent = "Sensor reading stored.";
+      msgEl.className = "mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300";
+      await loadSensors();
+    } catch (err) {
+      msgEl.textContent = err.message;
+      msgEl.className = "mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300";
+    }
+  });
+
+  let sensorSimTimer = null;
+  let sensorSimBusy = false;
+
+  async function tickSensorStream() {
+    if (sensorSimBusy) return;
+    sensorSimBusy = true;
+    try {
+      const selectedMachine = document.getElementById("filterMachine").value;
+      const body = { mode: document.getElementById("sensorSimMode").value };
+      if (selectedMachine) body.machine_id = Number(selectedMachine);
+
+      const res = await window.PredictIQ.request("/predictions/simulate-tick/", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const msgEl = document.getElementById("sensorMsg");
+      msgEl.textContent = `Streamed ${res.prediction.machine_code}: Failure Risk ${window.PredictIQ.formatProb(res.prediction.failure_probability)} (${res.prediction.health_status})`;
+      msgEl.className = "mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300";
+      await loadSensors();
+    } catch (err) {
+      const msgEl = document.getElementById("sensorMsg");
+      msgEl.textContent = err.message;
+      msgEl.className = "mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300";
+    } finally {
+      sensorSimBusy = false;
+    }
+  }
+
+  function stopSensorStream() {
+    if (sensorSimTimer) {
+      clearInterval(sensorSimTimer);
+      sensorSimTimer = null;
+    }
+    const btn = document.getElementById("sensorSimToggle");
+    btn.textContent = "Start Live Stream";
+    btn.className = "rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400";
+    document.getElementById("sensorSimStatus").innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500"></span> Live IoT Stream: Off`;
+  }
+
+  document.getElementById("sensorSimToggle").addEventListener("click", () => {
+    if (sensorSimTimer) {
+      stopSensorStream();
+      return;
+    }
+    const btn = document.getElementById("sensorSimToggle");
+    btn.textContent = "Stop Live Stream";
+    btn.className = "rounded-lg bg-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-400";
+    document.getElementById("sensorSimStatus").innerHTML = `<span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> Live Streaming (3.5s)`;
+    tickSensorStream();
+    sensorSimTimer = setInterval(tickSensorStream, 3500);
+  });
+
+  window.addEventListener("beforeunload", stopSensorStream);
+  document.getElementById("applySensorFilter").addEventListener("click", loadSensors);
+  document.addEventListener("DOMContentLoaded", async () => {
+    await initMachines();
+    await loadSensors();
+  });
+</script>
+{% endblock %}

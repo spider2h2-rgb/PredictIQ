@@ -1,0 +1,57 @@
+{
+  "primary_target": "Piecewise-linear RUL (capped at 125 cycles)",
+  "validation": {
+    "ANN": {
+      "mae": 12.7478,
+      "rmse": 17.2592,
+      "r2": 0.8291,
+      "mean_residual": -0.3337,
+      "std_residual": 17.2559
+    },
+    "LSTM": {
+      "mae": 8.3242,
+      "rmse": 11.4915,
+      "r2": 0.9243,
+      "mean_residual": 0.1689,
+      "std_residual": 11.4902
+    }
+  },
+  "test_clipped_125": {
+    "ANN": {
+      "mae": 12.0668,
+      "rmse": 17.5276,
+      "r2": 0.8087,
+      "mean_residual": -2.553,
+      "std_residual": 17.3406
+    },
+    "LSTM": {
+      "mae": 9.4578,
+      "rmse": 13.3181,
+      "r2": 0.8895,
+      "mean_residual": -2.3519,
+      "std_residual": 13.1088
+    }
+  },
+  "test_unclipped_reference": {
+    "ANN": {
+      "mae": 13.1368,
+      "rmse": 18.6861,
+      "r2": 0.7978,
+      "mean_residual": -1.483,
+      "std_residual": 18.6271
+    },
+    "LSTM": {
+      "mae": 10.5278,
+      "rmse": 14.6348,
+      "r2": 0.876,
+      "mean_residual": -1.2819,
+      "std_residual": 14.5785
+    }
+  },
+  "plots": {
+    "loss_curves": "artifacts/experiment_results/phase2/evaluation/loss_curves_ann_vs_lstm.png",
+    "actual_vs_predicted": "artifacts/experiment_results/phase2/evaluation/actual_vs_predicted_rul.png",
+    "residual_analysis": "artifacts/experiment_results/phase2/evaluation/residual_analysis.png",
+    "ann_vs_lstm_comparison": "artifacts/experiment_results/phase2/evaluation/ann_vs_lstm_comparison.png"
+  }
+}

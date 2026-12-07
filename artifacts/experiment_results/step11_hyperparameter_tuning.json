@@ -1,0 +1,102 @@
+{
+  "search_method": "RandomizedSearchCV",
+  "scoring": "average_precision",
+  "n_iter": 15,
+  "cv_folds": 5,
+  "selection_criterion": "Validation PR-AUC (tie-breaker: Validation F1)",
+  "selected_model": "RandomForest",
+  "models": {
+    "LogisticRegression": {
+      "best_cv_score": 0.458352,
+      "best_params": {
+        "solver": "lbfgs",
+        "class_weight": {
+          "0": 1,
+          "1": 5
+        },
+        "C": 10.0
+      },
+      "validation_metrics": {
+        "accuracy": 0.952,
+        "precision": 0.347826,
+        "recall": 0.470588,
+        "f1": 0.4,
+        "roc_auc": 0.870093,
+        "pr_auc": 0.380334,
+        "brier_score": 0.038905,
+        "confusion_matrix": [
+          [
+            1404,
+            45
+          ],
+          [
+            27,
+            24
+          ]
+        ]
+      }
+    },
+    "RandomForest": {
+      "best_cv_score": 0.859327,
+      "best_params": {
+        "n_estimators": 450,
+        "min_samples_split": 10,
+        "min_samples_leaf": 1,
+        "max_features": 0.8,
+        "max_depth": null,
+        "class_weight": null
+      },
+      "validation_metrics": {
+        "accuracy": 0.988667,
+        "precision": 0.869565,
+        "recall": 0.784314,
+        "f1": 0.824742,
+        "roc_auc": 0.980182,
+        "pr_auc": 0.881272,
+        "brier_score": 0.008807,
+        "confusion_matrix": [
+          [
+            1443,
+            6
+          ],
+          [
+            11,
+            40
+          ]
+        ]
+      }
+    },
+    "XGBoost": {
+      "best_cv_score": 0.842284,
+      "best_params": {
+        "subsample": 1.0,
+        "scale_pos_weight": 1.0,
+        "reg_lambda": 2.0,
+        "n_estimators": 250,
+        "min_child_weight": 1,
+        "max_depth": 6,
+        "learning_rate": 0.08,
+        "colsample_bytree": 0.85
+      },
+      "validation_metrics": {
+        "accuracy": 0.986,
+        "precision": 0.840909,
+        "recall": 0.72549,
+        "f1": 0.778947,
+        "roc_auc": 0.988782,
+        "pr_auc": 0.855839,
+        "brier_score": 0.01087,
+        "confusion_matrix": [
+          [
+            1442,
+            7
+          ],
+          [
+            14,
+            37
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "max_epochs": 35,
+  "early_stopping_patience": 7,
+  "ann_trials": [
+    {
+      "trial_id": 1,
+      "config": {
+        "hidden_units": [
+          64,
+          32
+        ],
+        "dropout_rate": 0.2,
+        "learning_rate": 0.001,
+        "batch_size": 64
+      },
+      "param_count": 3137,
+      "epochs_ran": 35,
+      "best_val_loss": 310.5249,
+      "train_time_sec": 25.058,
+      "validation_metrics": {
+        "mae": 13.2003,
+        "rmse": 17.6217,
+        "r2": 0.8219,
+        "mean_residual": 0.8223,
+        "std_residual": 17.6025
+      }
+    },
+    {
+      "trial_id": 2,
+      "config": {
+        "hidden_units": [
+          128,
+          64
+        ],
+        "dropout_rate": 0.2,
+        "learning_rate": 0.001,
+        "batch_size": 128
+      },
+      "param_count": 10369,
+      "epochs_ran": 35,
+      "best_val_loss": 308.4134,
+      "train_time_sec": 16.182,
+      "validation_metrics": {
+        "mae": 13.0547,
+        "rmse": 17.5617,
+        "r2": 0.8231,
+        "mean_residual": 0.5232,
+        "std_residual": 17.5539
+      }
+    },
+    {
+      "trial_id": 3,
+      "config": {
+        "hidden_units": [
+          128,
+          64,
+          32
+        ],
+        "dropout_rate": 0.2,
+        "learning_rate": 0.0005,
+        "batch_size": 64
+      },
+      "param_count": 12417,
+      "epochs_ran": 35,
+      "best_val_loss": 297.8789,
+      "train_time_sec": 26.333,
+      "validation_metrics": {
+        "mae": 12.7478,
+        "rmse": 17.2592,
+        "r2": 0.8291,
+        "mean_residual": -0.3337,
+        "std_residual": 17.2559
+      }
+    },
+    {
+      "trial_id": 4,
+      "config": {
+        "hidden_units": [
+          256,
+          128,
+          64
+        ],
+        "dropout_rate": 0.15,
+        "learning_rate": 0.0005,
+        "batch_size": 128
+      },
+      "param_count": 45313,
+      "epochs_ran": 35,
+      "best_val_loss": 299.0285,
+      "train_time_sec": 21.717,
+      "validation_metrics": {
+        "mae": 12.7439,
+        "rmse": 17.2924,
+        "r2": 0.8285,
+        "mean_residual": -0.4095,
+        "std_residual": 17.2876
+      }
+    }
+  ],
+  "best_ann_config": {
+    "hidden_units": [
+      128,
+      64,
+      32
+    ],
+    "dropout_rate": 0.2,
+    "learning_rate": 0.0005,
+    "batch_size": 64
+  },
+  "lstm_trials": [
+    {
+      "trial_id": 1,
+      "config": {
+        "lstm_units": [
+          64
+        ],
+        "dense_units": 32,
+        "dropout_rate": 0.2,
+        "learning_rate": 0.001,
+        "batch_size": 64
+      },
+      "param_count": 22593,
+      "epochs_ran": 17,
+      "best_val_loss": 144.3548,
+      "train_time_sec": 50.593,
+      "validation_metrics": {
+        "mae": 8.7803,
+        "rmse": 12.0148,
+        "r2": 0.9172,
+        "mean_residual": 0.8424,
+        "std_residual": 11.9852
+      }
+    },
+    {
+      "trial_id": 2,
+      "config": {
+        "lstm_units": [
+          64,
+          32
+        ],
+        "dense_units": 32,
+        "dropout_rate": 0.2,
+        "learning_rate": 0.001,
+        "batch_size": 64
+      },
+      "param_count": 33985,
+      "epochs_ran": 29,
+      "best_val_loss": 132.0543,
+      "train_time_sec": 132.043,
+      "validation_metrics": {
+        "mae": 8.3242,
+        "rmse": 11.4915,
+        "r2": 0.9243,
+        "mean_residual": 0.1689,
+        "std_residual": 11.4902
+      }
+    },
+    {
+      "trial_id": 3,
+      "config": {
+        "lstm_units": [
+          96,
+          48
+        ],
+        "dense_units": 32,
+        "dropout_rate": 0.2,
+        "learning_rate": 0.0005,
+        "batch_size": 64
+      },
+      "param_count": 72449,
+      "epochs_ran": 35,
+      "best_val_loss": 143.5081,
+      "train_time_sec": 228.619,
+      "validation_metrics": {
+        "mae": 8.6827,
+        "rmse": 11.9795,
+        "r2": 0.9177,
+        "mean_residual": -0.6336,
+        "std_residual": 11.9627
+      }
+    },
+    {
+      "trial_id": 4,
+      "config": {
+        "lstm_units": [
+          128,
+          64
+        ],
+        "dense_units": 32,
+        "dropout_rate": 0.2,
+        "learning_rate": 0.001,
+        "batch_size": 128
+      },
+      "param_count": 125249,
+      "epochs_ran": 9,
+      "best_val_loss": 1743.6854,
+      "train_time_sec": 81.887,
+      "validation_metrics": {
+        "mae": 37.1129,
+        "rmse": 41.7575,
+        "r2": -0.0002,
+        "mean_residual": 0.5604,
+        "std_residual": 41.7537
+      }
+    }
+  ],
+  "best_lstm_config": {
+    "lstm_units": [
+      64,
+      32
+    ],
+    "dense_units": 32,
+    "dropout_rate": 0.2,
+    "learning_rate": 0.001,
+    "batch_size": 64
+  }
+}

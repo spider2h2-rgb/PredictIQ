@@ -1,0 +1,62 @@
+{
+  "input_features": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "excluded_columns": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF",
+    "Machine failure"
+  ],
+  "splits": {
+    "train": {
+      "rows": 7000,
+      "failure_count": 237,
+      "failure_rate_pct": 3.3857
+    },
+    "val": {
+      "rows": 1500,
+      "failure_count": 51,
+      "failure_rate_pct": 3.4
+    },
+    "test": {
+      "rows": 1500,
+      "failure_count": 51,
+      "failure_rate_pct": 3.4
+    }
+  },
+  "transformed_feature_names": [
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "Type_L",
+    "Type_M",
+    "Type_H"
+  ],
+  "transformed_shapes": {
+    "train": [
+      7000,
+      8
+    ],
+    "val": [
+      1500,
+      8
+    ],
+    "test": [
+      1500,
+      8
+    ]
+  },
+  "leakage_prevention": "Excluded UDI, Product ID, and failure sub-modes (TWF, HDF, PWF, OSF, RNF); fitted SimpleImputer, StandardScaler, and OneHotEncoder exclusively on X_train."
+}

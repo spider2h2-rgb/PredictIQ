@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Login — PredictIQ{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
+  <div class="mb-6 grid grid-cols-2 rounded-lg border border-slate-800 bg-slate-950 p-1 text-center text-xs font-semibold">
+    <a href="/login/" class="rounded-md bg-emerald-500 px-3 py-2 text-slate-950">Login</a>
+    <a href="/register/" class="rounded-md px-3 py-2 text-slate-300 hover:text-white">Register</a>
+  </div>
+
+  <h2 class="text-2xl font-bold text-white">Sign in to PredictIQ</h2>
+  <p class="mt-1 text-sm text-slate-400">Monitor machines, run AI predictions, and inspect SHAP drivers.</p>
+
+  <div id="loginError" class="mt-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+  <form id="loginForm" class="mt-6 space-y-4">
+    <div>
+      <label for="identifier" class="block text-sm font-medium text-slate-300">Username or Email</label>
+      <input id="identifier" name="identifier" type="text" required
+        class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+        placeholder="e.g. engineer1 or engineer@plant.com" />
+    </div>
+    <div>
+      <label for="password" class="block text-sm font-medium text-slate-300">Password</label>
+      <input id="password" name="password" type="password" required minlength="6"
+        class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+        placeholder="••••••••" />
+    </div>
+    <button id="loginBtn" type="submit"
+      class="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+      Sign In
+    </button>
+  </form>
+
+  <p class="mt-6 text-center text-sm text-slate-400">
+    Don't have an account?
+    <a href="/register/" class="font-medium text-emerald-400 hover:text-emerald-300">Create account</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  if (window.PredictIQ.getAccessToken()) {
+    window.location.href = "/dashboard/";
+  }
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("loginError");
+    const btn = document.getElementById("loginBtn");
+    errEl.classList.add("hidden");
+    btn.disabled = true;
+    btn.textContent = "Signing in...";
+
+    try {
+      const payload = {
+        identifier: document.getElementById("identifier").value.trim(),
+        password: document.getElementById("password").value,
+      };
+      const data = await window.PredictIQ.request("/auth/login/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+        skipAuth: true,
+      });
+      window.PredictIQ.saveAuth(data);
+      window.location.href = "/dashboard/";
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign In";
+    }
+  });
+</script>
+{% endblock %}

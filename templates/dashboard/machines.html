@@ -1,0 +1,200 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Machines — PredictIQ{% endblock %}
+{% block page_title %}Machine Fleet Management{% endblock %}
+
+{% block content %}
+<div id="machineAlert" class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"></div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+  <!-- Add / Edit Machine Form -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 id="formTitle" class="text-sm font-semibold text-white">Register New Machine</h3>
+    <form id="machineForm" class="mt-4 space-y-3">
+      <input type="hidden" id="editMachineId" value="" />
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Machine Code</label>
+        <input id="machineCode" type="text" required placeholder="e.g. CNC-101"
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Machine Name</label>
+        <input id="machineName" type="text" required placeholder="e.g. Spindle Milling Unit A"
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Quality Type</label>
+          <select id="machineType" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="L">L (Low)</option>
+            <option value="M" selected>M (Medium)</option>
+            <option value="H">H (High)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Status</label>
+          <select id="machineStatus" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="HEALTHY">HEALTHY</option>
+            <option value="WARNING">WARNING</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="OFFLINE">OFFLINE</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Location</label>
+        <input id="machineLocation" type="text" value="Plant Floor A"
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="saveMachineBtn" type="submit"
+          class="flex-1 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+          Save Machine
+        </button>
+        <button id="cancelEditBtn" type="button" class="hidden rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Machine List & Filters -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5 xl:col-span-2">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h3 class="text-sm font-semibold text-white">Registered Machines</h3>
+      <div class="flex flex-wrap gap-2">
+        <input id="searchInput" type="text" placeholder="Search code, name, location..."
+          class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+        <select id="statusFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+          <option value="">All Statuses</option>
+          <option value="HEALTHY">HEALTHY</option>
+          <option value="WARNING">WARNING</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="OFFLINE">OFFLINE</option>
+        </select>
+        <button id="filterBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700">
+          Filter
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-800 text-xs uppercase text-slate-400">
+          <tr>
+            <th class="py-2.5 pr-3">Code</th>
+            <th class="py-2.5 pr-3">Name</th>
+            <th class="py-2.5 pr-3">Type</th>
+            <th class="py-2.5 pr-3">Status</th>
+            <th class="py-2.5 pr-3">Failure Prob</th>
+            <th class="py-2.5 pr-3">RUL (cycles)</th>
+            <th class="py-2.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="machinesBody" class="divide-y divide-slate-800 text-slate-200">
+          <tr><td colspan="7" class="py-6 text-center text-slate-400">Loading machines...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  function showMsg(msg, isError = false) {
+    const el = document.getElementById("machineAlert");
+    el.textContent = msg;
+    el.className = `mb-4 rounded-lg border px-4 py-3 text-sm ${
+      isError ? "border-rose-500/30 bg-rose-500/10 text-rose-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+    }`;
+  }
+
+  function resetForm() {
+    document.getElementById("editMachineId").value = "";
+    document.getElementById("formTitle").textContent = "Register New Machine";
+    document.getElementById("machineForm").reset();
+    document.getElementById("machineLocation").value = "Plant Floor A";
+    document.getElementById("cancelEditBtn").classList.add("hidden");
+  }
+
+  async function loadMachines() {
+    const search = encodeURIComponent(document.getElementById("searchInput").value.trim());
+    const status = encodeURIComponent(document.getElementById("statusFilter").value);
+    const data = await window.PredictIQ.request(`/machines/?search=${search}&status=${status}`);
+    const rows = data.results || [];
+    const tbody = document.getElementById("machinesBody");
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No machines found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((m) => `
+      <tr>
+        <td class="py-3 pr-3 font-medium text-white"><a href="/machines/${m.id}/" class="text-emerald-400 hover:underline">${window.PredictIQ.escapeHtml(m.machine_code)}</a></td>
+        <td class="py-3 pr-3">${window.PredictIQ.escapeHtml(m.name)}<div class="text-xs text-slate-400">${window.PredictIQ.escapeHtml(m.location)}</div></td>
+        <td class="py-3 pr-3">${m.machine_type}</td>
+        <td class="py-3 pr-3">${window.PredictIQ.statusBadge(m.status)}</td>
+        <td class="py-3 pr-3">${window.PredictIQ.formatProb(m.last_failure_probability)}</td>
+        <td class="py-3 pr-3">${m.last_predicted_rul !== null ? m.last_predicted_rul : "—"}</td>
+        <td class="py-3 text-right space-x-2">
+          <button onclick='editMachine(${JSON.stringify(m)})' class="text-xs font-medium text-sky-400 hover:underline">Edit</button>
+          <button onclick="deleteMachine(${m.id})" class="text-xs font-medium text-rose-400 hover:underline">Delete</button>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  window.editMachine = function (m) {
+    document.getElementById("editMachineId").value = m.id;
+    document.getElementById("formTitle").textContent = `Edit ${m.machine_code}`;
+    document.getElementById("machineCode").value = m.machine_code;
+    document.getElementById("machineName").value = m.name;
+    document.getElementById("machineType").value = m.machine_type;
+    document.getElementById("machineStatus").value = m.status;
+    document.getElementById("machineLocation").value = m.location;
+    document.getElementById("cancelEditBtn").classList.remove("hidden");
+  };
+
+  window.deleteMachine = async function (id) {
+    if (!confirm("Delete this machine and its records?")) return;
+    try {
+      await window.PredictIQ.request(`/machines/${id}/`, { method: "DELETE" });
+      showMsg("Machine deleted.");
+      await loadMachines();
+    } catch (err) {
+      showMsg(err.message, true);
+    }
+  };
+
+  document.getElementById("machineForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("editMachineId").value;
+    const payload = {
+      machine_code: document.getElementById("machineCode").value.trim(),
+      name: document.getElementById("machineName").value.trim(),
+      machine_type: document.getElementById("machineType").value,
+      status: document.getElementById("machineStatus").value,
+      location: document.getElementById("machineLocation").value.trim(),
+    };
+
+    try {
+      if (id) {
+        await window.PredictIQ.request(`/machines/${id}/`, { method: "PATCH", body: JSON.stringify(payload) });
+        showMsg("Machine updated successfully.");
+      } else {
+        await window.PredictIQ.request("/machines/", { method: "POST", body: JSON.stringify(payload) });
+        showMsg("Machine registered successfully.");
+      }
+      resetForm();
+      await loadMachines();
+    } catch (err) {
+      showMsg(err.message, true);
+    }
+  });
+
+  document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+  document.getElementById("filterBtn").addEventListener("click", loadMachines);
+  document.addEventListener("DOMContentLoaded", loadMachines);
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{
+  "cv_strategy": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+  "models": {
+    "LogisticRegression": {
+      "accuracy": {
+        "mean": 0.821429,
+        "std": 0.012464
+      },
+      "precision": {
+        "mean": 0.137606,
+        "std": 0.008008
+      },
+      "recall": {
+        "mean": 0.810372,
+        "std": 0.069132
+      },
+      "f1": {
+        "mean": 0.235095,
+        "std": 0.013037
+      },
+      "roc_auc": {
+        "mean": 0.902883,
+        "std": 0.026553
+      },
+      "pr_auc": {
+        "mean": 0.436832,
+        "std": 0.083943
+      }
+    },
+    "RandomForest": {
+      "accuracy": {
+        "mean": 0.985571,
+        "std": 0.001278
+      },
+      "precision": {
+        "mean": 0.844942,
+        "std": 0.055006
+      },
+      "recall": {
+        "mean": 0.708511,
+        "std": 0.056885
+      },
+      "f1": {
+        "mean": 0.768003,
+        "std": 0.026141
+      },
+      "roc_auc": {
+        "mean": 0.97054,
+        "std": 0.015562
+      },
+      "pr_auc": {
+        "mean": 0.830469,
+        "std": 0.035621
+      }
+    },
+    "XGBoost": {
+      "accuracy": {
+        "mean": 0.980857,
+        "std": 0.002739
+      },
+      "precision": {
+        "mean": 0.68984,
+        "std": 0.055929
+      },
+      "recall": {
+        "mean": 0.80984,
+        "std": 0.064519
+      },
+      "f1": {
+        "mean": 0.741639,
+        "std": 0.023396
+      },
+      "roc_auc": {
+        "mean": 0.968484,
+        "std": 0.016284
+      },
+      "pr_auc": {
+        "mean": 0.837256,
+        "std": 0.032551
+      }
+    }
+  }
+}

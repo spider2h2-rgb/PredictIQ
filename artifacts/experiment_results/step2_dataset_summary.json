@@ -1,0 +1,293 @@
+{
+  "dataset_name": "AI4I 2020 Predictive Maintenance Dataset",
+  "shape": {
+    "rows": 10000,
+    "columns": 14
+  },
+  "columns": [
+    "UDI",
+    "Product ID",
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]",
+    "Machine failure",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "dtypes": {
+    "UDI": "int64",
+    "Product ID": "str",
+    "Type": "str",
+    "Air temperature [K]": "float64",
+    "Process temperature [K]": "float64",
+    "Rotational speed [rpm]": "int64",
+    "Torque [Nm]": "float64",
+    "Tool wear [min]": "int64",
+    "Machine failure": "int64",
+    "TWF": "int64",
+    "HDF": "int64",
+    "PWF": "int64",
+    "OSF": "int64",
+    "RNF": "int64"
+  },
+  "id_columns": [
+    "UDI",
+    "Product ID"
+  ],
+  "feature_columns": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "target_column": "Machine failure",
+  "failure_mode_columns": [
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "feature_descriptions": {
+    "UDI": {
+      "role": "identifier",
+      "description": "Unique record identifier (1 to 10000); excluded from modeling."
+    },
+    "Product ID": {
+      "role": "identifier",
+      "description": "Product serial ID prefixed with quality variant (L, M, or H); excluded from modeling."
+    },
+    "Type": {
+      "role": "input_feature",
+      "description": "Product quality variant categorical feature (L = Low, M = Medium, H = High)."
+    },
+    "Air temperature [K]": {
+      "role": "input_feature",
+      "description": "Ambient air temperature around the machine in Kelvin."
+    },
+    "Process temperature [K]": {
+      "role": "input_feature",
+      "description": "Internal machining process temperature in Kelvin."
+    },
+    "Rotational speed [rpm]": {
+      "role": "input_feature",
+      "description": "Spindle rotational speed in revolutions per minute."
+    },
+    "Torque [Nm]": {
+      "role": "input_feature",
+      "description": "Applied mechanical torque in Newton-meters."
+    },
+    "Tool wear [min]": {
+      "role": "input_feature",
+      "description": "Cumulative tool wear duration in minutes."
+    },
+    "Machine failure": {
+      "role": "target",
+      "description": "Primary binary target indicating whether the machine failed (1) or operated normally (0)."
+    },
+    "TWF": {
+      "role": "failure_mode_subtarget",
+      "description": "Tool Wear Failure binary flag; post-outcome failure mode excluded from input features to prevent leakage."
+    },
+    "HDF": {
+      "role": "failure_mode_subtarget",
+      "description": "Heat Dissipation Failure binary flag; post-outcome failure mode excluded from input features to prevent leakage."
+    },
+    "PWF": {
+      "role": "failure_mode_subtarget",
+      "description": "Power Failure binary flag; post-outcome failure mode excluded from input features to prevent leakage."
+    },
+    "OSF": {
+      "role": "failure_mode_subtarget",
+      "description": "Overstrain Failure binary flag; post-outcome failure mode excluded from input features to prevent leakage."
+    },
+    "RNF": {
+      "role": "failure_mode_subtarget",
+      "description": "Random Failure binary flag; post-outcome failure mode excluded from input features to prevent leakage."
+    }
+  },
+  "target_distribution": {
+    "0": {
+      "count": 9661,
+      "percentage": 96.61
+    },
+    "1": {
+      "count": 339,
+      "percentage": 3.39
+    }
+  },
+  "failure_mode_counts": {
+    "TWF": 46,
+    "HDF": 115,
+    "PWF": 95,
+    "OSF": 98,
+    "RNF": 19
+  },
+  "dtype_validation": {
+    "passed": true,
+    "missing_columns": [],
+    "unexpected_columns": [],
+    "dtype_checks": {
+      "UDI": {
+        "actual_dtype": "int64",
+        "expected_kind": "integer",
+        "valid": true
+      },
+      "Product ID": {
+        "actual_dtype": "str",
+        "expected_kind": "string",
+        "valid": true
+      },
+      "Type": {
+        "actual_dtype": "str",
+        "expected_kind": "string",
+        "valid": true
+      },
+      "Air temperature [K]": {
+        "actual_dtype": "float64",
+        "expected_kind": "float",
+        "valid": true
+      },
+      "Process temperature [K]": {
+        "actual_dtype": "float64",
+        "expected_kind": "float",
+        "valid": true
+      },
+      "Rotational speed [rpm]": {
+        "actual_dtype": "int64",
+        "expected_kind": "integer",
+        "valid": true
+      },
+      "Torque [Nm]": {
+        "actual_dtype": "float64",
+        "expected_kind": "float",
+        "valid": true
+      },
+      "Tool wear [min]": {
+        "actual_dtype": "int64",
+        "expected_kind": "integer",
+        "valid": true
+      },
+      "Machine failure": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      },
+      "TWF": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      },
+      "HDF": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      },
+      "PWF": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      },
+      "OSF": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      },
+      "RNF": {
+        "actual_dtype": "int64",
+        "expected_kind": "binary_int",
+        "valid": true
+      }
+    }
+  },
+  "sample_rows": [
+    {
+      "UDI": 1,
+      "Product ID": "M14860",
+      "Type": "M",
+      "Air temperature [K]": 298.1,
+      "Process temperature [K]": 308.6,
+      "Rotational speed [rpm]": 1551,
+      "Torque [Nm]": 42.8,
+      "Tool wear [min]": 0,
+      "Machine failure": 0,
+      "TWF": 0,
+      "HDF": 0,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    },
+    {
+      "UDI": 2,
+      "Product ID": "L47181",
+      "Type": "L",
+      "Air temperature [K]": 298.2,
+      "Process temperature [K]": 308.7,
+      "Rotational speed [rpm]": 1408,
+      "Torque [Nm]": 46.3,
+      "Tool wear [min]": 3,
+      "Machine failure": 0,
+      "TWF": 0,
+      "HDF": 0,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    },
+    {
+      "UDI": 3,
+      "Product ID": "L47182",
+      "Type": "L",
+      "Air temperature [K]": 298.1,
+      "Process temperature [K]": 308.5,
+      "Rotational speed [rpm]": 1498,
+      "Torque [Nm]": 49.4,
+      "Tool wear [min]": 5,
+      "Machine failure": 0,
+      "TWF": 0,
+      "HDF": 0,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    },
+    {
+      "UDI": 4,
+      "Product ID": "L47183",
+      "Type": "L",
+      "Air temperature [K]": 298.2,
+      "Process temperature [K]": 308.6,
+      "Rotational speed [rpm]": 1433,
+      "Torque [Nm]": 39.5,
+      "Tool wear [min]": 7,
+      "Machine failure": 0,
+      "TWF": 0,
+      "HDF": 0,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    },
+    {
+      "UDI": 5,
+      "Product ID": "L47184",
+      "Type": "L",
+      "Air temperature [K]": 298.2,
+      "Process temperature [K]": 308.7,
+      "Rotational speed [rpm]": 1408,
+      "Torque [Nm]": 40.0,
+      "Tool wear [min]": 9,
+      "Machine failure": 0,
+      "TWF": 0,
+      "HDF": 0,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    }
+  ]
+}

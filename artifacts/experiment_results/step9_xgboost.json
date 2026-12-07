@@ -1,0 +1,101 @@
+{
+  "model": "XGBClassifier",
+  "train_scale_pos_weight": 28.5359,
+  "baseline_validation_metrics": {
+    "accuracy": 0.977333,
+    "precision": 0.626866,
+    "recall": 0.823529,
+    "f1": 0.711864,
+    "roc_auc": 0.982327,
+    "pr_auc": 0.847344,
+    "brier_score": 0.016152,
+    "confusion_matrix": [
+      [
+        1424,
+        25
+      ],
+      [
+        9,
+        42
+      ]
+    ]
+  },
+  "tuned_validation_metrics": {
+    "accuracy": 0.984667,
+    "precision": 0.741379,
+    "recall": 0.843137,
+    "f1": 0.788991,
+    "roc_auc": 0.983532,
+    "pr_auc": 0.851531,
+    "brier_score": 0.013706,
+    "confusion_matrix": [
+      [
+        1434,
+        15
+      ],
+      [
+        8,
+        43
+      ]
+    ]
+  },
+  "comparison_on_validation": {
+    "LogisticRegression": {
+      "accuracy": 0.834667,
+      "precision": 0.139194,
+      "recall": 0.745098,
+      "f1": 0.234568,
+      "roc_auc": 0.873368,
+      "pr_auc": 0.372797,
+      "brier_score": 0.119059,
+      "confusion_matrix": [
+        [
+          1214,
+          235
+        ],
+        [
+          13,
+          38
+        ]
+      ]
+    },
+    "RandomForest": {
+      "accuracy": 0.988,
+      "precision": 0.866667,
+      "recall": 0.764706,
+      "f1": 0.8125,
+      "roc_auc": 0.980304,
+      "pr_auc": 0.839169,
+      "brier_score": 0.011782,
+      "confusion_matrix": [
+        [
+          1443,
+          6
+        ],
+        [
+          12,
+          39
+        ]
+      ]
+    },
+    "XGBoost": {
+      "accuracy": 0.984667,
+      "precision": 0.741379,
+      "recall": 0.843137,
+      "f1": 0.788991,
+      "roc_auc": 0.983532,
+      "pr_auc": 0.851531,
+      "brier_score": 0.013706,
+      "confusion_matrix": [
+        [
+          1434,
+          15
+        ],
+        [
+          8,
+          43
+        ]
+      ]
+    }
+  }
+}

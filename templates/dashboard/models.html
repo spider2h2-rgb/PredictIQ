@@ -1,0 +1,212 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Model Comparison — PredictIQ{% endblock %}
+{% block page_title %}AI Model Benchmarks &amp; Version Registry{% endblock %}
+
+{% block content %}
+<div id="modelsError" class="mb-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+<!-- Active Production Models -->
+<div id="activeModelsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+
+<!-- Phase 1 ML Comparison -->
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h3 class="text-sm font-semibold text-white">Phase 1 ML Benchmark: Logistic Regression vs Random Forest vs XGBoost</h3>
+      <p class="mt-1 text-xs text-slate-400">Evaluated on AI4I 2020 hold-out test split (1,500 samples).</p>
+    </div>
+    <span id="mlWinnerBadge" class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">Selected: —</span>
+  </div>
+
+  <div class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div class="h-72">
+      <canvas id="mlCompareChart"></canvas>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-800 uppercase text-slate-400">
+          <tr>
+            <th class="py-2 pr-3">Model</th>
+            <th class="py-2 pr-3">PR-AUC</th>
+            <th class="py-2 pr-3">ROC-AUC</th>
+            <th class="py-2 pr-3">F1</th>
+            <th class="py-2 pr-3">Precision</th>
+            <th class="py-2 pr-3">Recall</th>
+            <th class="py-2">Accuracy</th>
+          </tr>
+        </thead>
+        <tbody id="mlCompareBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Phase 2 DL Comparison -->
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h3 class="text-sm font-semibold text-white">Phase 2 DL Benchmark: ANN vs LSTM (Remaining Useful Life)</h3>
+      <p class="mt-1 text-xs text-slate-400">Evaluated on NASA C-MAPSS FD001 test engines (RUL clipped at 125 cycles).</p>
+    </div>
+    <span id="dlWinnerBadge" class="rounded-full border border-sky-500/30 bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300">Selected: —</span>
+  </div>
+
+  <div class="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div class="h-72">
+      <canvas id="dlCompareChart"></canvas>
+    </div>
+    <div class="space-y-4">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-800 uppercase text-slate-400">
+            <tr>
+              <th class="py-2 pr-3">Architecture</th>
+              <th class="py-2 pr-3">Test RMSE</th>
+              <th class="py-2 pr-3">Test MAE</th>
+              <th class="py-2 pr-3">Test R²</th>
+              <th class="py-2 pr-3">Params</th>
+              <th class="py-2">Train Time</th>
+            </tr>
+          </thead>
+          <tbody id="dlCompareBody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="rounded-lg border border-sky-500/20 bg-sky-500/10 p-3.5 text-xs leading-relaxed text-slate-200">
+        <strong class="text-sky-300">Sequence Learning Advantage:</strong>
+        <span id="dlSequenceNote">Loading benchmark notes...</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  let mlChart = null;
+  let dlChart = null;
+
+  async function loadModelComparison() {
+    try {
+      const data = await window.PredictIQ.request("/models/comparison/");
+      const versions = data.registered_versions || [];
+      document.getElementById("activeModelsGrid").innerHTML = versions.length
+        ? versions.map((v) => `
+            <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">${window.PredictIQ.escapeHtml(v.model_name)} · ${window.PredictIQ.escapeHtml(v.version)}</span>
+                <span class="rounded px-2 py-0.5 text-xs font-medium ${v.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"}">
+                  ${v.task_type} · ${v.is_active ? "ACTIVE" : "ARCHIVED"}
+                </span>
+              </div>
+              <div class="mt-2 text-xs text-slate-400">Artifact: ${window.PredictIQ.escapeHtml(v.artifact_path || "Registered Bundle")}</div>
+            </div>
+          `).join("")
+        : `<div class="rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs text-slate-400">No model versions synced yet.</div>`;
+
+      // Phase 1 ML
+      const ml = data.phase1_ml || {};
+      const mlWinner = ml.selected_model || "RandomForest";
+      document.getElementById("mlWinnerBadge").textContent = `Selected: ${mlWinner}`;
+      const mlTest = ml.test_metrics || {};
+      const mlNames = Object.keys(mlTest);
+
+      document.getElementById("mlCompareBody").innerHTML = mlNames.map((name) => {
+        const m = mlTest[name];
+        const isWin = name === mlWinner;
+        return `
+          <tr class="${isWin ? "bg-emerald-500/10" : ""}">
+            <td class="py-2.5 pr-3 font-semibold text-white">${window.PredictIQ.escapeHtml(name)} ${isWin ? "★" : ""}</td>
+            <td class="py-2.5 pr-3 text-emerald-300 font-semibold">${Number(m.pr_auc).toFixed(4)}</td>
+            <td class="py-2.5 pr-3">${Number(m.roc_auc).toFixed(4)}</td>
+            <td class="py-2.5 pr-3">${Number(m.f1).toFixed(4)}</td>
+            <td class="py-2.5 pr-3">${Number(m.precision).toFixed(4)}</td>
+            <td class="py-2.5 pr-3">${Number(m.recall).toFixed(4)}</td>
+            <td class="py-2.5">${(Number(m.accuracy) * 100).toFixed(2)}%</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (mlChart) mlChart.destroy();
+      mlChart = new Chart(document.getElementById("mlCompareChart").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: ["PR-AUC", "ROC-AUC", "F1 Score", "Precision", "Recall"],
+          datasets: mlNames.map((name, idx) => {
+            const colors = ["#64748b", "#10b981", "#38bdf8"];
+            const m = mlTest[name];
+            return {
+              label: name,
+              data: [m.pr_auc, m.roc_auc, m.f1, m.precision, m.recall],
+              backgroundColor: colors[idx % colors.length],
+            };
+          }),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { min: 0, max: 1.05, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          },
+        },
+      });
+
+      // Phase 2 DL
+      const dl = data.phase2_dl || {};
+      const dlWinner = dl.selected_model || "LSTM";
+      document.getElementById("dlWinnerBadge").textContent = `Selected: ${dlWinner}`;
+      document.getElementById("dlSequenceNote").textContent = dl.sequence_learning_analysis || "";
+      const dlModels = dl.models || {};
+      const dlNames = Object.keys(dlModels);
+
+      document.getElementById("dlCompareBody").innerHTML = dlNames.map((name) => {
+        const info = dlModels[name];
+        const tm = info.test_metrics_clipped_125 || {};
+        const isWin = name === dlWinner;
+        return `
+          <tr class="${isWin ? "bg-sky-500/10" : ""}">
+            <td class="py-2.5 pr-3 font-semibold text-white">${window.PredictIQ.escapeHtml(name)} ${isWin ? "★" : ""}</td>
+            <td class="py-2.5 pr-3 text-sky-300 font-semibold">${Number(tm.rmse).toFixed(2)} cyc</td>
+            <td class="py-2.5 pr-3">${Number(tm.mae).toFixed(2)} cyc</td>
+            <td class="py-2.5 pr-3">${Number(tm.r2).toFixed(4)}</td>
+            <td class="py-2.5 pr-3">${Number(info.parameter_count).toLocaleString()}</td>
+            <td class="py-2.5">${Number(info.training_time_sec).toFixed(1)}s</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (dlChart) dlChart.destroy();
+      dlChart = new Chart(document.getElementById("dlCompareChart").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: ["Test RMSE (cycles ↓)", "Test MAE (cycles ↓)", "Test R² × 100 (↑)"],
+          datasets: dlNames.map((name, idx) => {
+            const tm = dlModels[name].test_metrics_clipped_125 || {};
+            return {
+              label: name,
+              data: [tm.rmse, tm.mae, Number(tm.r2) * 100],
+              backgroundColor: idx === 0 ? "#f59e0b" : "#38bdf8",
+            };
+          }),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          },
+        },
+      });
+    } catch (err) {
+      const el = document.getElementById("modelsError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", loadModelComparison);
+</script>
+{% endblock %}

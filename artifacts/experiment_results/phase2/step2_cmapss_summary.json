@@ -1,0 +1,63 @@
+{
+  "dataset_name": "NASA C-MAPSS FD001",
+  "subset": "FD001",
+  "columns": [
+    "unit_id",
+    "cycle",
+    "op_setting_1",
+    "op_setting_2",
+    "op_setting_3",
+    "sensor_1",
+    "sensor_2",
+    "sensor_3",
+    "sensor_4",
+    "sensor_5",
+    "sensor_6",
+    "sensor_7",
+    "sensor_8",
+    "sensor_9",
+    "sensor_10",
+    "sensor_11",
+    "sensor_12",
+    "sensor_13",
+    "sensor_14",
+    "sensor_15",
+    "sensor_16",
+    "sensor_17",
+    "sensor_18",
+    "sensor_19",
+    "sensor_20",
+    "sensor_21"
+  ],
+  "train": {
+    "shape": [
+      20631,
+      26
+    ],
+    "n_engines": 100,
+    "missing_values": 0,
+    "min_engine_cycles": 128,
+    "max_engine_cycles": 362,
+    "mean_engine_cycles": 206.31
+  },
+  "test": {
+    "shape": [
+      13096,
+      26
+    ],
+    "n_engines": 100,
+    "missing_values": 0,
+    "min_observed_cycles": 31,
+    "max_observed_cycles": 303,
+    "mean_observed_cycles": 130.96
+  },
+  "rul_labels": {
+    "shape": [
+      100,
+      1
+    ],
+    "min_rul": 7,
+    "max_rul": 145,
+    "mean_rul": 75.52
+  }
+}

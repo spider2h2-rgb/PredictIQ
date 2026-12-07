@@ -1,0 +1,148 @@
+{
+  "model_name": "RandomForest",
+  "model_version": "1.0.0",
+  "explainer_type": "TreeExplainer",
+  "test_samples_explained": 1500,
+  "global_feature_importance": [
+    {
+      "feature": "Torque [Nm]",
+      "mean_abs_shap": 0.019841
+    },
+    {
+      "feature": "temp_diff_K",
+      "mean_abs_shap": 0.01671
+    },
+    {
+      "feature": "overstrain_Nm_min",
+      "mean_abs_shap": 0.015893
+    },
+    {
+      "feature": "Rotational speed [rpm]",
+      "mean_abs_shap": 0.013858
+    },
+    {
+      "feature": "Tool wear [min]",
+      "mean_abs_shap": 0.011898
+    },
+    {
+      "feature": "Type_L",
+      "mean_abs_shap": 0.002568
+    },
+    {
+      "feature": "Process temperature [K]",
+      "mean_abs_shap": 0.001607
+    },
+    {
+      "feature": "Air temperature [K]",
+      "mean_abs_shap": 0.001512
+    },
+    {
+      "feature": "Type_M",
+      "mean_abs_shap": 0.000999
+    },
+    {
+      "feature": "Type_H",
+      "mean_abs_shap": 0.000976
+    }
+  ],
+  "local_explanations": {
+    "failure_case": {
+      "test_index": 104,
+      "true_label": 1,
+      "predicted_probability": 1.0,
+      "base_value": 0.033818,
+      "raw_sensor_values": {
+        "Type": "L",
+        "Air temperature [K]": 295.6,
+        "Process temperature [K]": 306.1,
+        "Rotational speed [rpm]": 1372,
+        "Torque [Nm]": 55.6,
+        "Tool wear [min]": 215
+      },
+      "top_contributions": [
+        {
+          "feature": "overstrain_Nm_min",
+          "shap_value": 0.769598,
+          "transformed_value": 2.7022
+        },
+        {
+          "feature": "Type_L",
+          "shap_value": 0.084365,
+          "transformed_value": 1.0
+        },
+        {
+          "feature": "Tool wear [min]",
+          "shap_value": 0.053457,
+          "transformed_value": 1.6815
+        },
+        {
+          "feature": "Type_M",
+          "shap_value": 0.034257,
+          "transformed_value": 0.0
+        },
+        {
+          "feature": "Rotational speed [rpm]",
+          "shap_value": 0.020826,
+          "transformed_value": -0.9279
+        },
+        {
+          "feature": "Process temperature [K]",
+          "shap_value": 0.012421,
+          "transformed_value": -2.6369
+        }
+      ]
+    },
+    "normal_case": {
+      "test_index": 0,
+      "true_label": 0,
+      "predicted_probability": 0.0,
+      "base_value": 0.033818,
+      "raw_sensor_values": {
+        "Type": "L",
+        "Air temperature [K]": 298.1,
+        "Process temperature [K]": 309.0,
+        "Rotational speed [rpm]": 1557,
+        "Torque [Nm]": 36.0,
+        "Tool wear [min]": 56
+      },
+      "top_contributions": [
+        {
+          "feature": "Torque [Nm]",
+          "shap_value": -0.013996,
+          "transformed_value": -0.3999
+        },
+        {
+          "feature": "overstrain_Nm_min",
+          "shap_value": -0.008625,
+          "transformed_value": -0.8074
+        },
+        {
+          "feature": "Tool wear [min]",
+          "shap_value": -0.00569,
+          "transformed_value": -0.8084
+        },
+        {
+          "feature": "temp_diff_K",
+          "shap_value": -0.004546,
+          "transformed_value": 0.9086
+        },
+        {
+          "feature": "Rotational speed [rpm]",
+          "shap_value": -0.000934,
+          "transformed_value": 0.0986
+        },
+        {
+          "feature": "Type_L",
+          "shap_value": 0.000756,
+          "transformed_value": 1.0
+        }
+      ]
+    }
+  },
+  "plots": {
+    "global_importance": "artifacts/experiment_results/shap/shap_global_importance.png",
+    "summary_beeswarm": "artifacts/experiment_results/shap/shap_summary_beeswarm.png",
+    "local_failure": "artifacts/experiment_results/shap/shap_local_failure.png",
+    "local_normal": "artifacts/experiment_results/shap/shap_local_normal.png"
+  }
+}

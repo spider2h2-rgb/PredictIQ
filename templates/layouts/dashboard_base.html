@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="flex min-h-screen bg-slate-950">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900 lg:flex">
+    <a href="/" class="flex items-center gap-3 border-b border-slate-800 px-5 py-4 hover:bg-slate-800/40">
+      <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-sm font-bold text-emerald-400">PQ</span>
+      <div>
+        <div class="text-base font-semibold text-white">PredictIQ</div>
+        <div class="text-xs text-slate-400">ML + DL Maintenance</div>
+      </div>
+    </a>
+
+    <nav class="flex-1 space-y-1 p-3 text-sm">
+      <a href="/dashboard/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'dashboard' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Dashboard</span>
+      </a>
+      <a href="/machines/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'machines' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Machines</span>
+      </a>
+      <a href="/sensors/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'sensors' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Sensors</span>
+      </a>
+      <a href="/predictions/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'predictions' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>AI Predictions</span>
+      </a>
+      <a href="/explainability/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'explainability' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Explainability (SHAP)</span>
+      </a>
+      <a href="/alerts/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'alerts' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Alerts</span>
+      </a>
+      <a href="/models/" class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-medium transition {% if active_nav == 'models' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+        <span>Model Comparison</span>
+      </a>
+    </nav>
+
+    <div class="border-t border-slate-800 p-4 text-xs text-slate-400">
+      <div>Phase 1: AI4I Failure (ML)</div>
+      <div>Phase 2: C-MAPSS RUL (DL)</div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 py-3 backdrop-blur sm:px-6">
+      <div class="flex items-center gap-3">
+        <button id="mobileMenuBtn" type="button" class="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800 lg:hidden">
+          Menu
+        </button>
+        <h2 class="text-base font-semibold text-white">{% block page_title %}Overview{% endblock %}</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="navUserBadge" class="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs sm:flex">
+          <span id="navUsername" class="font-medium text-slate-200">—</span>
+          <span id="navRole" class="rounded bg-slate-800 px-1.5 py-0.5 uppercase text-emerald-300">—</span>
+        </div>
+        <button id="logoutBtn" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <div id="mobileNav" class="hidden border-b border-slate-800 bg-slate-900 p-3 text-sm lg:hidden">
+      <div class="grid grid-cols-2 gap-2">
+        <a href="/dashboard/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Dashboard</a>
+        <a href="/machines/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Machines</a>
+        <a href="/sensors/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Sensors</a>
+        <a href="/predictions/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">AI Predictions</a>
+        <a href="/explainability/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Explainability</a>
+        <a href="/alerts/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Alerts</a>
+        <a href="/models/" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">Model Comparison</a>
+      </div>
+    </div>
+
+    <main class="flex-1 p-4 sm:p-6">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-slate-800 bg-slate-900/60 px-6 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+      <span>&copy; 2026 PredictIQ — Industrial Predictive Maintenance</span>
+      <a href="/" class="text-slate-400 hover:text-white">Home</a>
+    </footer>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!window.PredictIQ.requireAuth()) return;
+    const user = window.PredictIQ.getUser();
+    if (user) {
+      document.getElementById("navUsername").textContent = user.username || "User";
+      document.getElementById("navRole").textContent = user.role || "engineer";
+    }
+    document.getElementById("logoutBtn").addEventListener("click", () => window.PredictIQ.logout());
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+      document.getElementById("mobileNav").classList.toggle("hidden");
+    });
+  });
+</script>
+{% block page_scripts %}{% endblock %}
+{% endblock %}

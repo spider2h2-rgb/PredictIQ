@@ -1,0 +1,118 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Explainability (SHAP) — PredictIQ{% endblock %}
+{% block page_title %}Explainable AI (SHAP Feature Attributions){% endblock %}
+
+{% block content %}
+<div id="shapError" class="mb-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+  <!-- Global SHAP Importance -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <h3 class="text-sm font-semibold text-white">Global Feature Importance (Mean |SHAP Value|)</h3>
+    <p class="mt-1 text-xs text-slate-400">Phase 1 AI4I 2020 test-set global drivers.</p>
+    <div class="mt-4 h-72">
+      <canvas id="globalShapChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Local Prediction Explanation -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold text-white">Local Prediction Explanation</h3>
+      <select id="localSelect" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"></select>
+    </div>
+    <p class="mt-1 text-xs text-slate-400">Red bars increase predicted failure risk; green bars lower it.</p>
+    <div class="mt-4 h-72">
+      <canvas id="localShapChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Recommended Maintenance Actions (SHAP -> Action) -->
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <h3 class="text-sm font-semibold text-white">Recommended Maintenance Actions (Derived from SHAP Drivers)</h3>
+  <p class="mt-1 text-xs text-slate-400">Actionable engineering guidance automatically translated from the selected prediction's telemetry and SHAP drivers.</p>
+  <div id="localRecommendations" class="mt-4 text-xs text-slate-400">Select or run an ML prediction to generate action recommendations.</div>
+</div>
+
+<!-- Model Limitations Notice -->
+<div class="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-5">
+  <h3 class="text-sm font-semibold text-amber-300">Model Limitations & Interpretation Guidance</h3>
+  <p id="limitationsNote" class="mt-2 text-sm text-slate-200"></p>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  let globalChart = null;
+  let localChart = null;
+  let localExplanations = [];
+
+  function renderLocalChart(item) {
+    if (!item) return;
+    const top = item.contributions.slice(0, 8);
+    const labels = top.map((c) => c.feature);
+    const vals = top.map((c) => c.shap_value);
+    const colors = vals.map((v) => (v >= 0 ? "#ef4444" : "#10b981"));
+
+    if (localChart) localChart.destroy();
+    localChart = new Chart(document.getElementById("localShapChart").getContext("2d"), {
+      type: "bar",
+      data: { labels, datasets: [{ label: "SHAP Contribution", data: vals, backgroundColor: colors }] },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#e2e8f0" } } },
+      },
+    });
+    document.getElementById("localRecommendations").innerHTML = window.PredictIQ.renderRecommendations(item.recommendations || []);
+  }
+
+  async function loadShap() {
+    try {
+      const data = await window.PredictIQ.request("/predictions/explanations/");
+      const globalItems = data.global_shap?.global_feature_importance || [];
+      document.getElementById("limitationsNote").textContent = data.global_shap?.limitations_note || "";
+
+      if (globalChart) globalChart.destroy();
+      globalChart = new Chart(document.getElementById("globalShapChart").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: globalItems.map((g) => g.feature),
+          datasets: [{ label: "Mean |SHAP|", data: globalItems.map((g) => g.mean_abs_shap), backgroundColor: "#38bdf8" }],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#e2e8f0" } } },
+        },
+      });
+
+      localExplanations = data.local_explanations || [];
+      const sel = document.getElementById("localSelect");
+      if (!localExplanations.length) {
+        sel.innerHTML = `<option value="">Run an ML failure prediction first</option>`;
+        return;
+      }
+
+      sel.innerHTML = localExplanations.map((item, idx) =>
+        `<option value="${idx}">Pred #${item.prediction} · ${item.machine_code} (${window.PredictIQ.formatProb(item.failure_probability)})</option>`
+      ).join("");
+      renderLocalChart(localExplanations[0]);
+    } catch (err) {
+      const el = document.getElementById("shapError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  }
+
+  document.getElementById("localSelect").addEventListener("change", (e) => {
+    renderLocalChart(localExplanations[Number(e.target.value)]);
+  });
+  document.addEventListener("DOMContentLoaded", loadShap);
+</script>
+{% endblock %}

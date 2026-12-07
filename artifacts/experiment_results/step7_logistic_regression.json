@@ -1,0 +1,47 @@
+{
+  "model": "LogisticRegression",
+  "params": {
+    "class_weight": "balanced",
+    "max_iter": 1000,
+    "random_state": 42
+  },
+  "train_metrics": {
+    "accuracy": 0.823714,
+    "precision": 0.141109,
+    "recall": 0.827004,
+    "f1": 0.241082,
+    "roc_auc": 0.909581,
+    "pr_auc": 0.43769,
+    "brier_score": 0.122081,
+    "confusion_matrix": [
+      [
+        5570,
+        1193
+      ],
+      [
+        41,
+        196
+      ]
+    ]
+  },
+  "validation_metrics": {
+    "accuracy": 0.834667,
+    "precision": 0.139194,
+    "recall": 0.745098,
+    "f1": 0.234568,
+    "roc_auc": 0.873368,
+    "pr_auc": 0.372797,
+    "brier_score": 0.119059,
+    "confusion_matrix": [
+      [
+        1214,
+        235
+      ],
+      [
+        13,
+        38
+      ]
+    ]
+  },
+  "confusion_matrix_plot": "artifacts/experiment_results/step7_logreg_confusion_matrix.png"
+}

@@ -1,0 +1,107 @@
+{
+  "dataset": "AI4I 2020 Predictive Maintenance Dataset",
+  "rows_validated": 10000,
+  "columns_validated": 14,
+  "overall_passed": true,
+  "missing_values": {
+    "passed": true,
+    "total_missing": 0,
+    "per_column": {
+      "UDI": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Product ID": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Type": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Air temperature [K]": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Process temperature [K]": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Rotational speed [rpm]": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Torque [Nm]": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Tool wear [min]": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "Machine failure": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "TWF": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "HDF": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "PWF": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "OSF": {
+        "count": 0,
+        "percentage": 0.0
+      },
+      "RNF": {
+        "count": 0,
+        "percentage": 0.0
+      }
+    }
+  },
+  "duplicates": {
+    "passed": true,
+    "exact_duplicate_rows": 0,
+    "duplicate_udi": 0,
+    "duplicate_product_id": 0,
+    "duplicate_sensor_vectors": 0
+  },
+  "invalid_values": {
+    "passed": true,
+    "total_violations": 0,
+    "violations": {
+      "invalid_type_values": 0,
+      "air_temp_out_of_range": 0,
+      "process_temp_out_of_range": 0,
+      "non_positive_rotational_speed": 0,
+      "negative_torque": 0,
+      "negative_tool_wear": 0,
+      "non_binary_Machine failure": 0,
+      "non_binary_TWF": 0,
+      "non_binary_HDF": 0,
+      "non_binary_PWF": 0,
+      "non_binary_OSF": 0,
+      "non_binary_RNF": 0
+    }
+  },
+  "data_consistency": {
+    "passed": true,
+    "hard_checks": {
+      "process_temp_below_air_temp": 0,
+      "product_id_type_prefix_mismatch": 0
+    },
+    "target_mode_observations": {
+      "machine_failure_1_no_mode": 9,
+      "any_mode_1_machine_failure_0": 18,
+      "rnf_1_machine_failure_0": 18,
+      "multi_mode_failures": 24,
+      "note": "In AI4I 2020, RNF (Random Failure) can occur independently of the Machine failure flag, and a small number of Machine failure=1 rows have no specific sub-mode flag."
+    }
+  }
+}

@@ -1,0 +1,403 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}AI Predictions — PredictIQ{% endblock %}
+{% block page_title %}AI Failure & Remaining Useful Life Predictions{% endblock %}
+
+{% block content %}
+<div id="predAlert" class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"></div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+  <!-- Phase 1 ML: AI4I Failure Classification -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-white">Phase 1 ML: Machine Failure Classification</h3>
+        <p class="text-xs text-slate-400">AI4I 2020 Model + Local SHAP Attribution + Action Plan</p>
+      </div>
+      <span class="rounded bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-300">Binary + Prob</span>
+    </div>
+
+    <form id="mlForm" class="mt-4 space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Machine</label>
+          <select id="mlMachine" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Product Type</label>
+          <select id="mlType" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="L">L</option>
+            <option value="M" selected>M</option>
+            <option value="H">H</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Air Temp [K]</label>
+          <input id="mlAir" type="number" step="0.1" value="302.5" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Process Temp [K]</label>
+          <input id="mlProc" type="number" step="0.1" value="311.2" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">RPM</label>
+          <input id="mlRpm" type="number" value="1360" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Torque [Nm]</label>
+          <input id="mlTorque" type="number" step="0.1" value="61.0" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Tool Wear [min]</label>
+          <input id="mlWear" type="number" value="210" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <button id="mlSubmit" type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+        Predict Failure Risk
+      </button>
+    </form>
+
+    <div id="mlResult" class="mt-4 hidden rounded-lg border border-slate-800 bg-slate-950 p-4 text-sm"></div>
+  </div>
+
+  <!-- Phase 2 DL: NASA C-MAPSS RUL Regression -->
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-semibold text-white">Phase 2 DL: Remaining Useful Life (RUL)</h3>
+        <p class="text-xs text-slate-400">NASA C-MAPSS FD001 Sequential Regression</p>
+      </div>
+      <span class="rounded bg-purple-500/15 px-2 py-0.5 text-xs font-medium text-purple-300">RUL Cycles</span>
+    </div>
+
+    <form id="dlForm" class="mt-4 space-y-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Machine</label>
+          <select id="dlMachine" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">DL Model</label>
+          <select id="dlModelType" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="LSTM" selected>LSTM (Sequence)</option>
+            <option value="ANN">ANN (Cycle Snapshot)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">FD001 Engine (1–100)</label>
+          <input id="dlEngineId" type="number" min="1" max="100" value="20" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-400">Load real NASA C-MAPSS test sequence or paste JSON cycle array:</span>
+        <button id="loadCmapssBtn" type="button" class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700">
+          Load Real Engine Sequence
+        </button>
+      </div>
+
+      <textarea id="dlSequenceJson" rows="5" placeholder='Loaded sequence JSON will appear here (or leave filled with Engine ID above)...'
+        class="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"></textarea>
+
+      <button id="dlSubmit" type="submit" class="w-full rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400">
+        Predict Remaining Useful Life
+      </button>
+    </form>
+
+    <div id="dlResult" class="mt-4 hidden rounded-lg border border-slate-800 bg-slate-950 p-4 text-sm"></div>
+  </div>
+</div>
+
+<!-- Bulk CSV Failure Prediction -->
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="text-sm font-semibold text-white">Bulk CSV Failure Prediction (Batch Scoring)</h3>
+      <p class="mt-1 text-xs text-slate-400">Upload a CSV file (up to 200 sensor rows) to score all rows at once using Phase 1 ML.</p>
+    </div>
+    <button id="downloadBatchSampleBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800">
+      Download Sample CSV
+    </button>
+  </div>
+
+  <form id="batchCsvForm" class="mt-4 flex flex-wrap items-center gap-3">
+    <input id="batchCsvFile" type="file" accept=".csv" required
+      class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-300 file:mr-3 file:rounded file:border-0 file:bg-slate-800 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white" />
+    <button id="batchSubmitBtn" type="submit" class="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">
+      Run Batch Prediction
+    </button>
+    <button id="downloadBatchResultsBtn" type="button" class="hidden rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25">
+      Download Results CSV
+    </button>
+  </form>
+
+  <div id="batchSummary" class="mt-4 hidden grid grid-cols-2 gap-3 sm:grid-cols-5"></div>
+
+  <div id="batchResultsWrap" class="mt-4 hidden overflow-x-auto max-h-72">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-slate-800 uppercase text-slate-400">
+        <tr>
+          <th class="py-2 pr-3">Row</th>
+          <th class="py-2 pr-3">Type</th>
+          <th class="py-2 pr-3">RPM</th>
+          <th class="py-2 pr-3">Torque</th>
+          <th class="py-2 pr-3">Wear</th>
+          <th class="py-2 pr-3">Probability</th>
+          <th class="py-2 pr-3">Health</th>
+          <th class="py-2">Recommended Action</th>
+        </tr>
+      </thead>
+      <tbody id="batchResultsBody" class="divide-y divide-slate-800 text-slate-300"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Prediction History -->
+<div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
+  <div class="flex items-center justify-between">
+    <h3 class="text-sm font-semibold text-white">Prediction History</h3>
+    <select id="historyTaskFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+      <option value="">All Tasks</option>
+      <option value="ML_FAILURE">ML_FAILURE</option>
+      <option value="DL_RUL">DL_RUL</option>
+    </select>
+  </div>
+  <div class="mt-4 overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-slate-800 uppercase text-slate-400">
+        <tr>
+          <th class="py-2 pr-3">ID</th>
+          <th class="py-2 pr-3">Machine</th>
+          <th class="py-2 pr-3">Task</th>
+          <th class="py-2 pr-3">Result</th>
+          <th class="py-2 pr-3">Health</th>
+          <th class="py-2 pr-3">Model & Version</th>
+          <th class="py-2">Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="predHistoryBody" class="divide-y divide-slate-800 text-slate-300"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  let latestBatchResults = [];
+
+  function showPredMsg(msg, isError = false) {
+    const el = document.getElementById("predAlert");
+    el.textContent = msg;
+    el.className = `mb-4 rounded-lg border px-4 py-3 text-sm ${
+      isError ? "border-rose-500/30 bg-rose-500/10 text-rose-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+    }`;
+  }
+
+  async function initMachines() {
+    const data = await window.PredictIQ.request("/machines/");
+    const rows = data.results || [];
+    const options = rows.length
+      ? rows.map((m) => `<option value="${m.id}">${m.machine_code} — ${m.name}</option>`).join("")
+      : `<option value="">Register a machine first</option>`;
+    document.getElementById("mlMachine").innerHTML = options;
+    document.getElementById("dlMachine").innerHTML = options;
+  }
+
+  async function loadHistory() {
+    const task = document.getElementById("historyTaskFilter").value;
+    const data = await window.PredictIQ.request(`/predictions/history/?task_type=${encodeURIComponent(task)}`);
+    const rows = data.results || [];
+    const tbody = document.getElementById("predHistoryBody");
+    tbody.innerHTML = rows.length
+      ? rows.map((p) => {
+          const outcome = p.task_type === "ML_FAILURE"
+            ? `${p.predicted_failure ? "FAILURE" : "NORMAL"} (${window.PredictIQ.formatProb(p.failure_probability)})`
+            : `${p.predicted_rul} ${p.rul_unit}`;
+          return `
+            <tr>
+              <td class="py-2.5 pr-3">#${p.id}</td>
+              <td class="py-2.5 pr-3 font-medium text-white">${window.PredictIQ.escapeHtml(p.machine_code)}</td>
+              <td class="py-2.5 pr-3">${p.task_type}</td>
+              <td class="py-2.5 pr-3">${outcome}</td>
+              <td class="py-2.5 pr-3">${window.PredictIQ.statusBadge(p.health_status)}</td>
+              <td class="py-2.5 pr-3">${window.PredictIQ.escapeHtml(p.model_name)} ${window.PredictIQ.escapeHtml(p.model_version_str)}</td>
+              <td class="py-2.5">${window.PredictIQ.formatDate(p.created_at)}</td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="7" class="py-4 text-center text-slate-400">No predictions yet.</td></tr>`;
+  }
+
+  document.getElementById("loadCmapssBtn").addEventListener("click", async () => {
+    const eid = Number(document.getElementById("dlEngineId").value || 20);
+    try {
+      const data = await window.PredictIQ.request(`/predictions/cmapss-sample/${eid}/`);
+      document.getElementById("dlSequenceJson").value = JSON.stringify(data.sequence);
+      showPredMsg(`Loaded ${data.cycles_count} real NASA FD001 cycles for Engine #${eid}.`);
+    } catch (err) {
+      showPredMsg(err.message, true);
+    }
+  });
+
+  document.getElementById("mlForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("mlSubmit");
+    btn.disabled = true;
+    btn.textContent = "Running ML + SHAP...";
+    try {
+      const res = await window.PredictIQ.request("/predictions/failure/", {
+        method: "POST",
+        body: JSON.stringify({
+          machine_id: Number(document.getElementById("mlMachine").value),
+          product_type: document.getElementById("mlType").value,
+          air_temperature_k: Number(document.getElementById("mlAir").value),
+          process_temperature_k: Number(document.getElementById("mlProc").value),
+          rotational_speed_rpm: Number(document.getElementById("mlRpm").value),
+          torque_nm: Number(document.getElementById("mlTorque").value),
+          tool_wear_min: Number(document.getElementById("mlWear").value),
+        }),
+      });
+      const p = res.prediction;
+      const out = document.getElementById("mlResult");
+      out.classList.remove("hidden");
+      out.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-white">Failure Probability: ${window.PredictIQ.formatProb(p.failure_probability)}</span>
+          ${window.PredictIQ.statusBadge(p.health_status)}
+        </div>
+        <div class="mt-2 text-xs text-slate-400">Model: ${window.PredictIQ.escapeHtml(p.model_name)} v${window.PredictIQ.escapeHtml(p.model_version_str)} · <a href="/explainability/" class="text-emerald-400 underline">View SHAP Explanation →</a></div>
+        <div class="mt-3">${window.PredictIQ.renderRecommendations(res.recommendations)}</div>
+      `;
+      await loadHistory();
+    } catch (err) {
+      showPredMsg(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Predict Failure Risk";
+    }
+  });
+
+  document.getElementById("dlForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("dlSubmit");
+    btn.disabled = true;
+    btn.textContent = "Running DL RUL...";
+    try {
+      const rawSeq = document.getElementById("dlSequenceJson").value.trim();
+      const body = {
+        machine_id: Number(document.getElementById("dlMachine").value),
+        model_type: document.getElementById("dlModelType").value,
+      };
+      if (rawSeq) {
+        body.sequence = JSON.parse(rawSeq);
+      } else {
+        body.sample_engine_id = Number(document.getElementById("dlEngineId").value || 20);
+      }
+
+      const res = await window.PredictIQ.request("/predictions/rul/", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const p = res.prediction;
+      const out = document.getElementById("dlResult");
+      out.classList.remove("hidden");
+      out.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-white">Estimated RUL: ${p.predicted_rul} ${p.rul_unit}</span>
+          ${window.PredictIQ.statusBadge(p.health_status)}
+        </div>
+        <div class="mt-2 text-xs text-slate-400">Model: ${window.PredictIQ.escapeHtml(p.model_name)} (${window.PredictIQ.escapeHtml(p.model_version_str)}) · ${window.PredictIQ.formatDate(p.created_at)}</div>
+        <div class="mt-3">${window.PredictIQ.renderRecommendations(res.recommendations)}</div>
+      `;
+      await loadHistory();
+    } catch (err) {
+      showPredMsg(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Predict Remaining Useful Life";
+    }
+  });
+
+  document.getElementById("downloadBatchSampleBtn").addEventListener("click", async () => {
+    try {
+      await window.PredictIQ.downloadFile("/predictions/failure/batch-sample/", "predictiq_batch_sample.csv");
+    } catch (err) {
+      showPredMsg(err.message, true);
+    }
+  });
+
+  document.getElementById("batchCsvForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById("batchCsvFile");
+    if (!fileInput.files.length) return;
+    const btn = document.getElementById("batchSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Scoring Batch...";
+    try {
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const data = await window.PredictIQ.requestFormData("/predictions/failure/batch/", fd);
+      const s = data.summary || {};
+      latestBatchResults = data.results || [];
+
+      const sumEl = document.getElementById("batchSummary");
+      sumEl.classList.remove("hidden");
+      sumEl.innerHTML = `
+        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs"><div class="text-slate-400">Total Rows</div><div class="text-lg font-bold text-white">${s.total_rows ?? 0}</div></div>
+        <div class="rounded-lg border border-emerald-500/20 bg-slate-950 p-3 text-xs"><div class="text-emerald-400">Healthy</div><div class="text-lg font-bold text-emerald-300">${s.healthy_count ?? 0}</div></div>
+        <div class="rounded-lg border border-amber-500/20 bg-slate-950 p-3 text-xs"><div class="text-amber-400">Warning</div><div class="text-lg font-bold text-amber-300">${s.warning_count ?? 0}</div></div>
+        <div class="rounded-lg border border-rose-500/20 bg-slate-950 p-3 text-xs"><div class="text-rose-400">Critical</div><div class="text-lg font-bold text-rose-300">${s.critical_count ?? 0}</div></div>
+        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs"><div class="text-slate-400">Errors</div><div class="text-lg font-bold text-slate-200">${s.error_rows ?? 0}</div></div>
+      `;
+
+      document.getElementById("batchResultsWrap").classList.remove("hidden");
+      document.getElementById("downloadBatchResultsBtn").classList.remove("hidden");
+      document.getElementById("batchResultsBody").innerHTML = latestBatchResults.map((r) => `
+        <tr>
+          <td class="py-2 pr-3">#${r.row_number}</td>
+          <td class="py-2 pr-3">${window.PredictIQ.escapeHtml(r.product_type)}</td>
+          <td class="py-2 pr-3">${r.rotational_speed_rpm ?? "—"}</td>
+          <td class="py-2 pr-3">${r.torque_nm ?? "—"}</td>
+          <td class="py-2 pr-3">${r.tool_wear_min ?? "—"}</td>
+          <td class="py-2 pr-3">${r.error ? "—" : window.PredictIQ.formatProb(r.failure_probability)}</td>
+          <td class="py-2 pr-3">${window.PredictIQ.statusBadge(r.health_status)}</td>
+          <td class="py-2">${window.PredictIQ.escapeHtml(r.error || r.recommendation)}</td>
+        </tr>
+      `).join("");
+      showPredMsg(`Batch scoring complete: ${s.processed_rows}/${s.total_rows} rows scored.`);
+    } catch (err) {
+      showPredMsg(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run Batch Prediction";
+    }
+  });
+
+  document.getElementById("downloadBatchResultsBtn").addEventListener("click", () => {
+    if (!latestBatchResults.length) return;
+    const headers = ["row_number", "product_type", "air_temperature_k", "process_temperature_k", "rotational_speed_rpm", "torque_nm", "tool_wear_min", "predicted_failure", "failure_probability", "health_status", "recommendation", "error"];
+    const lines = [headers.join(",")];
+    for (const row of latestBatchResults) {
+      lines.push(headers.map((h) => `"${String(row[h] ?? "").replaceAll('"', '""')}"`).join(","));
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "predictiq_batch_results.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  document.getElementById("historyTaskFilter").addEventListener("change", loadHistory);
+  document.addEventListener("DOMContentLoaded", async () => {
+    await initMachines();
+    await loadHistory();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PredictIQ — AI-Powered Predictive Maintenance{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261127" />
+  <link rel="icon" href="{% static 'img/predictiq.ico' %}" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-950 text-slate-100 antialiased">
+  {% block body %}
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <a href="/" class="flex items-center gap-3">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-sm font-bold text-emerald-400">PQ</span>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">PredictIQ</h1>
+          <p class="text-xs text-slate-400">AI-Powered Predictive Maintenance</p>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 md:flex">
+        <a href="/" class="transition hover:text-white">Home</a>
+        <a href="/#features" class="transition hover:text-white">Features</a>
+        <a href="/#models" class="transition hover:text-white">AI Models</a>
+        <a href="/dashboard/" class="transition hover:text-emerald-300">Dashboard</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <a id="headerLoginLink" href="/login/" title="Login / Register"
+          class="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.118a7.5 7.5 0 0115 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.5-1.632z" />
+          </svg>
+          <span>Login / Register</span>
+        </a>
+
+        <div id="headerAuthUser" class="hidden items-center gap-2">
+          <a href="/dashboard/" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+            Dashboard
+          </a>
+          <span id="headerUsername" class="hidden rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 sm:inline-block"></span>
+          <button id="headerLogoutBtn" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-slate-800 bg-slate-900/80">
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-bold text-emerald-400">PQ</span>
+            <span class="text-base font-semibold text-white">PredictIQ</span>
+          </div>
+          <p class="mt-3 text-xs leading-relaxed text-slate-400">
+            Industrial AI platform combining Machine Learning failure classification, Deep Learning RUL estimation, and SHAP explainability.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Platform</h4>
+          <ul class="mt-3 space-y-2 text-xs text-slate-400">
+            <li><a href="/" class="hover:text-white">Home</a></li>
+            <li><a href="/dashboard/" class="hover:text-white">Operations Dashboard</a></li>
+            <li><a href="/machines/" class="hover:text-white">Machine Fleet</a></li>
+            <li><a href="/sensors/" class="hover:text-white">Sensor Telemetry</a></li>
+            <li><a href="/predictions/" class="hover:text-white">AI Predictions</a></li>
+            <li><a href="/explainability/" class="hover:text-white">SHAP Explainability</a></li>
+            <li><a href="/alerts/" class="hover:text-white">Maintenance Alerts</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Account & AI Modules</h4>
+          <ul class="mt-3 space-y-2 text-xs text-slate-400">
+            <li><a href="/login/" class="text-emerald-400 hover:text-emerald-300">Sign In</a></li>
+            <li><a href="/register/" class="text-emerald-400 hover:text-emerald-300">Create Account</a></li>
+            <li>Phase 1: AI4I 2020 Failure Classification (ML)</li>
+            <li>Phase 2: NASA C-MAPSS FD001 RUL Regression (DL)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-6 text-xs text-slate-500">
+        <span>&copy; 2026 PredictIQ — AI-Powered Predictive Maintenance System.</span>
+        <span>Django + DRF + MySQL + Tailwind CSS</span>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="{% static 'js/api.js' %}?v=20261127"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const loginLink = document.getElementById("headerLoginLink");
+      const authUser = document.getElementById("headerAuthUser");
+      const usernameEl = document.getElementById("headerUsername");
+      const logoutBtn = document.getElementById("headerLogoutBtn");
+      if (loginLink && authUser && window.PredictIQ) {
+        const token = window.PredictIQ.getAccessToken();
+        const user = window.PredictIQ.getUser();
+        if (token) {
+          loginLink.classList.add("hidden");
+          authUser.classList.remove("hidden");
+          authUser.classList.add("flex");
+          if (usernameEl && user?.username) {
+            usernameEl.textContent = user.username;
+          }
+        }
+        if (logoutBtn) {
+          logoutBtn.addEventListener("click", () => window.PredictIQ.logout());
+        }
+      }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

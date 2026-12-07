@@ -1,0 +1,203 @@
+{
+  "dataset": "AI4I 2020 Predictive Maintenance Dataset",
+  "univariate_numeric": {
+    "Air temperature [K]": {
+      "count": 10000,
+      "mean": 300.0049,
+      "std": 2.0003,
+      "min": 295.3,
+      "q25": 298.3,
+      "median": 300.1,
+      "q75": 301.5,
+      "max": 304.5,
+      "skew": 0.1143
+    },
+    "Process temperature [K]": {
+      "count": 10000,
+      "mean": 310.0056,
+      "std": 1.4837,
+      "min": 305.7,
+      "q25": 308.8,
+      "median": 310.1,
+      "q75": 311.1,
+      "max": 313.8,
+      "skew": 0.015
+    },
+    "Rotational speed [rpm]": {
+      "count": 10000,
+      "mean": 1538.7761,
+      "std": 179.2841,
+      "min": 1168.0,
+      "q25": 1423.0,
+      "median": 1503.0,
+      "q75": 1612.0,
+      "max": 2886.0,
+      "skew": 1.9932
+    },
+    "Torque [Nm]": {
+      "count": 10000,
+      "mean": 39.9869,
+      "std": 9.9689,
+      "min": 3.8,
+      "q25": 33.2,
+      "median": 40.1,
+      "q75": 46.8,
+      "max": 76.6,
+      "skew": -0.0095
+    },
+    "Tool wear [min]": {
+      "count": 10000,
+      "mean": 107.951,
+      "std": 63.6541,
+      "min": 0.0,
+      "q25": 53.0,
+      "median": 108.0,
+      "q75": 162.0,
+      "max": 253.0,
+      "skew": 0.0273
+    }
+  },
+  "type_distribution": {
+    "L": 6000,
+    "M": 2997,
+    "H": 1003
+  },
+  "failure_rate_pct_by_type": {
+    "H": 2.0937,
+    "L": 3.9167,
+    "M": 2.7694
+  },
+  "bivariate_mean_by_failure": {
+    "0": {
+      "Air temperature [K]": 299.974,
+      "Process temperature [K]": 309.9956,
+      "Rotational speed [rpm]": 1540.26,
+      "Torque [Nm]": 39.6297,
+      "Tool wear [min]": 106.6937
+    },
+    "1": {
+      "Air temperature [K]": 300.8864,
+      "Process temperature [K]": 310.2903,
+      "Rotational speed [rpm]": 1496.4867,
+      "Torque [Nm]": 50.1681,
+      "Tool wear [min]": 143.7817
+    }
+  },
+  "iqr_outliers": {
+    "Air temperature [K]": {
+      "q1": 298.3,
+      "q3": 301.5,
+      "iqr": 3.2,
+      "lower_fence": 293.5,
+      "upper_fence": 306.3,
+      "outlier_count": 0,
+      "outlier_percentage": 0.0,
+      "failure_rate_pct_within_outliers": 0.0
+    },
+    "Process temperature [K]": {
+      "q1": 308.8,
+      "q3": 311.1,
+      "iqr": 2.3,
+      "lower_fence": 305.35,
+      "upper_fence": 314.55,
+      "outlier_count": 0,
+      "outlier_percentage": 0.0,
+      "failure_rate_pct_within_outliers": 0.0
+    },
+    "Rotational speed [rpm]": {
+      "q1": 1423.0,
+      "q3": 1612.0,
+      "iqr": 189.0,
+      "lower_fence": 1139.5,
+      "upper_fence": 1895.5,
+      "outlier_count": 418,
+      "outlier_percentage": 4.18,
+      "failure_rate_pct_within_outliers": 8.37
+    },
+    "Torque [Nm]": {
+      "q1": 33.2,
+      "q3": 46.8,
+      "iqr": 13.6,
+      "lower_fence": 12.8,
+      "upper_fence": 67.2,
+      "outlier_count": 69,
+      "outlier_percentage": 0.69,
+      "failure_rate_pct_within_outliers": 89.86
+    },
+    "Tool wear [min]": {
+      "q1": 53.0,
+      "q3": 162.0,
+      "iqr": 109.0,
+      "lower_fence": -110.5,
+      "upper_fence": 325.5,
+      "outlier_count": 0,
+      "outlier_percentage": 0.0,
+      "failure_rate_pct_within_outliers": 0.0
+    }
+  },
+  "outlier_policy": "Retained all IQR-flagged sensor extremes because high torque, extreme RPM, and high tool wear correspond to genuine failure regimes.",
+  "correlation_with_target": {
+    "Air temperature [K]": 0.0826,
+    "Process temperature [K]": 0.0359,
+    "Rotational speed [rpm]": -0.0442,
+    "Torque [Nm]": 0.1913,
+    "Tool wear [min]": 0.1054
+  },
+  "correlation_matrix": {
+    "Air temperature [K]": {
+      "Air temperature [K]": 1.0,
+      "Process temperature [K]": 0.8761,
+      "Rotational speed [rpm]": 0.0227,
+      "Torque [Nm]": -0.0138,
+      "Tool wear [min]": 0.0139,
+      "Machine failure": 0.0826
+    },
+    "Process temperature [K]": {
+      "Air temperature [K]": 0.8761,
+      "Process temperature [K]": 1.0,
+      "Rotational speed [rpm]": 0.0193,
+      "Torque [Nm]": -0.0141,
+      "Tool wear [min]": 0.0135,
+      "Machine failure": 0.0359
+    },
+    "Rotational speed [rpm]": {
+      "Air temperature [K]": 0.0227,
+      "Process temperature [K]": 0.0193,
+      "Rotational speed [rpm]": 1.0,
+      "Torque [Nm]": -0.875,
+      "Tool wear [min]": 0.0002,
+      "Machine failure": -0.0442
+    },
+    "Torque [Nm]": {
+      "Air temperature [K]": -0.0138,
+      "Process temperature [K]": -0.0141,
+      "Rotational speed [rpm]": -0.875,
+      "Torque [Nm]": 1.0,
+      "Tool wear [min]": -0.0031,
+      "Machine failure": 0.1913
+    },
+    "Tool wear [min]": {
+      "Air temperature [K]": 0.0139,
+      "Process temperature [K]": 0.0135,
+      "Rotational speed [rpm]": 0.0002,
+      "Torque [Nm]": -0.0031,
+      "Tool wear [min]": 1.0,
+      "Machine failure": 0.1054
+    },
+    "Machine failure": {
+      "Air temperature [K]": 0.0826,
+      "Process temperature [K]": 0.0359,
+      "Rotational speed [rpm]": -0.0442,
+      "Torque [Nm]": 0.1913,
+      "Tool wear [min]": 0.1054,
+      "Machine failure": 1.0
+    }
+  },
+  "plots": {
+    "failure_distribution": "artifacts/experiment_results/eda/failure_distribution.png",
+    "sensor_distributions": "artifacts/experiment_results/eda/sensor_distributions.png",
+    "sensor_boxplots_by_failure": "artifacts/experiment_results/eda/sensor_boxplots_by_failure.png",
+    "correlation_heatmap": "artifacts/experiment_results/eda/correlation_heatmap.png",
+    "feature_relationships": "artifacts/experiment_results/eda/feature_relationships.png"
+  }
+}

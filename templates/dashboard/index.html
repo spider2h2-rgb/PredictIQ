@@ -1,0 +1,285 @@
+{% extends "layouts/dashboard_base.html" %}
+{% block title %}Dashboard — PredictIQ{% endblock %}
+{% block page_title %}Operations Dashboard{% endblock %}
+
+{% block content %}
+<div id="dashError" class="mb-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+<!-- Live IoT Simulator & Export Action Bar -->
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <span id="simStatus" class="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs font-medium text-slate-300">
+      <span id="simDot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+      Simulator Idle
+    </span>
+    <select id="simMode" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+      <option value="mixed" selected>Mixed Telemetry (70% Normal / 30% Stress)</option>
+      <option value="normal">Normal Operating Load</option>
+      <option value="stress">High Stress / Fault Injection</option>
+    </select>
+    <button id="simToggleBtn" type="button" class="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400">
+      Start Live Stream
+    </button>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button id="exportPdfBtn" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25">
+      Export PDF Report
+    </button>
+    <button id="exportCsvBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800">
+      Export CSV
+    </button>
+  </div>
+</div>
+
+<div id="simToast" class="mb-4 hidden rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200"></div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="text-xs font-medium uppercase text-slate-400">Total Machines</div>
+    <div id="kpiTotal" class="mt-2 text-3xl font-bold text-white">—</div>
+  </div>
+  <div class="rounded-xl border border-emerald-500/20 bg-slate-900 p-5">
+    <div class="text-xs font-medium uppercase text-emerald-400">Healthy</div>
+    <div id="kpiHealthy" class="mt-2 text-3xl font-bold text-emerald-300">—</div>
+  </div>
+  <div class="rounded-xl border border-amber-500/20 bg-slate-900 p-5">
+    <div class="text-xs font-medium uppercase text-amber-400">Warning</div>
+    <div id="kpiWarning" class="mt-2 text-3xl font-bold text-amber-300">—</div>
+  </div>
+  <div class="rounded-xl border border-rose-500/20 bg-slate-900 p-5">
+    <div class="text-xs font-medium uppercase text-rose-400">Critical</div>
+    <div id="kpiCritical" class="mt-2 text-3xl font-bold text-rose-300">—</div>
+  </div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="text-xs font-medium uppercase text-slate-400">Active Alerts</div>
+    <div id="kpiAlerts" class="mt-2 text-3xl font-bold text-white">—</div>
+  </div>
+</div>
+
+<!-- Charts & Machine Overview -->
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5 xl:col-span-2">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-white">Recent Sensor Telemetry (Torque & Tool Wear)</h3>
+      <a href="/sensors/" class="text-xs font-medium text-emerald-400 hover:text-emerald-300">Full Sensor Monitor →</a>
+    </div>
+    <div class="mt-4 h-64">
+      <canvas id="dashSensorChart"></canvas>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-white">Machine Status Overview</h3>
+      <a href="/machines/" class="text-xs font-medium text-emerald-400 hover:text-emerald-300">Manage →</a>
+    </div>
+    <div id="machineOverviewList" class="mt-4 space-y-2.5 text-sm text-slate-300">Loading...</div>
+  </div>
+</div>
+
+<!-- Recent Predictions & Recent Alerts -->
+<div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-white">Recent AI Predictions</h3>
+      <a href="/predictions/" class="text-xs font-medium text-emerald-400 hover:text-emerald-300">Run Prediction →</a>
+    </div>
+    <div id="recentPredictions" class="mt-4 space-y-2.5 text-sm">Loading...</div>
+  </div>
+
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-white">Recent Alerts</h3>
+      <a href="/alerts/" class="text-xs font-medium text-emerald-400 hover:text-emerald-300">View All →</a>
+    </div>
+    <div id="recentAlerts" class="mt-4 space-y-2.5 text-sm">Loading...</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+  let sensorChartInstance = null;
+
+  async function loadDashboard() {
+    const errEl = document.getElementById("dashError");
+    try {
+      const data = await window.PredictIQ.request("/predictions/dashboard/");
+      const s = data.machine_summary;
+      document.getElementById("kpiTotal").textContent = s.total ?? 0;
+      document.getElementById("kpiHealthy").textContent = s.healthy ?? 0;
+      document.getElementById("kpiWarning").textContent = s.warning ?? 0;
+      document.getElementById("kpiCritical").textContent = s.critical ?? 0;
+      document.getElementById("kpiAlerts").textContent = data.unresolved_alerts_count ?? 0;
+
+      // Machine status list
+      const machineBox = document.getElementById("machineOverviewList");
+      if (!data.machines.length) {
+        machineBox.innerHTML = `<p class="text-slate-400">No machines registered yet. <a href="/machines/" class="text-emerald-400 underline">Add a machine</a>.</p>`;
+      } else {
+        machineBox.innerHTML = data.machines.map((m) => `
+          <a href="/machines/${m.id}/" class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5 hover:border-slate-700">
+            <div>
+              <div class="font-medium text-white">${window.PredictIQ.escapeHtml(m.machine_code)} · ${window.PredictIQ.escapeHtml(m.name)}</div>
+              <div class="text-xs text-slate-400">Type ${m.machine_type} · ${window.PredictIQ.escapeHtml(m.location)}</div>
+            </div>
+            ${window.PredictIQ.statusBadge(m.status)}
+          </a>
+        `).join("");
+      }
+
+      // Recent predictions
+      const predBox = document.getElementById("recentPredictions");
+      if (!data.recent_predictions.length) {
+        predBox.innerHTML = `<p class="text-slate-400">No predictions recorded yet.</p>`;
+      } else {
+        predBox.innerHTML = data.recent_predictions.map((p) => {
+          const metric = p.task_type === "ML_FAILURE"
+            ? `Failure Prob: ${window.PredictIQ.formatProb(p.failure_probability)}`
+            : `RUL: ${p.predicted_rul ?? "—"} ${p.rul_unit}`;
+          return `
+            <div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5">
+              <div>
+                <div class="font-medium text-white">${window.PredictIQ.escapeHtml(p.machine_code)} · <span class="text-xs text-slate-400">${p.task_type}</span></div>
+                <div class="text-xs text-slate-400">${metric} · ${window.PredictIQ.escapeHtml(p.model_name)} ${window.PredictIQ.escapeHtml(p.model_version_str)}</div>
+              </div>
+              ${window.PredictIQ.statusBadge(p.health_status)}
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Recent alerts
+      const alertBox = document.getElementById("recentAlerts");
+      if (!data.recent_alerts.length) {
+        alertBox.innerHTML = `<p class="text-slate-400">No active alerts.</p>`;
+      } else {
+        alertBox.innerHTML = data.recent_alerts.map((a) => `
+          <div class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5">
+            <div>
+              <div class="font-medium text-white">${window.PredictIQ.escapeHtml(a.title)}</div>
+              <div class="text-xs text-slate-400">${window.PredictIQ.escapeHtml(a.message)}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${window.PredictIQ.statusBadge(a.severity)}
+              <span class="text-xs ${a.is_resolved ? "text-emerald-400" : "text-amber-300"}">${a.is_resolved ? "Resolved" : "Open"}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Sensor chart
+      const ordered = [...data.recent_sensors].reverse();
+      const labels = ordered.map((r) => `${r.machine_code} (#${r.id})`);
+      const torque = ordered.map((r) => r.torque_nm);
+      const wear = ordered.map((r) => r.tool_wear_min);
+
+      if (sensorChartInstance) sensorChartInstance.destroy();
+      const ctx = document.getElementById("dashSensorChart").getContext("2d");
+      sensorChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Torque (Nm)", data: torque, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.1)", tension: 0.3 },
+            { label: "Tool Wear (min)", data: wear, borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.1)", tension: 0.3 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          },
+        },
+      });
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    }
+  }
+
+  let simTimer = null;
+  let simInFlight = false;
+
+  async function runSimulatorTick() {
+    if (simInFlight) return;
+    simInFlight = true;
+    try {
+      const mode = document.getElementById("simMode").value;
+      const res = await window.PredictIQ.request("/predictions/simulate-tick/", {
+        method: "POST",
+        body: JSON.stringify({ mode }),
+      });
+      const p = res.prediction;
+      const toast = document.getElementById("simToast");
+      toast.classList.remove("hidden");
+      toast.innerHTML = `
+        <strong>Live Stream Tick:</strong> ${window.PredictIQ.escapeHtml(p.machine_code)} ·
+        Failure Risk: <strong>${window.PredictIQ.formatProb(p.failure_probability)}</strong> (${p.health_status})
+        ${res.alert ? " · <span class='text-rose-300 font-semibold'>ALERT TRIGGERED</span>" : ""}
+      `;
+      await loadDashboard();
+    } catch (err) {
+      const errEl = document.getElementById("dashError");
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    } finally {
+      simInFlight = false;
+    }
+  }
+
+  function stopSimulator() {
+    if (simTimer) {
+      clearInterval(simTimer);
+      simTimer = null;
+    }
+    const btn = document.getElementById("simToggleBtn");
+    const status = document.getElementById("simStatus");
+    btn.textContent = "Start Live Stream";
+    btn.className = "rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400";
+    status.innerHTML = `<span id="simDot" class="h-2 w-2 rounded-full bg-slate-500"></span> Simulator Idle`;
+  }
+
+  document.getElementById("simToggleBtn").addEventListener("click", () => {
+    if (simTimer) {
+      stopSimulator();
+      return;
+    }
+    const btn = document.getElementById("simToggleBtn");
+    const status = document.getElementById("simStatus");
+    btn.textContent = "Stop Live Stream";
+    btn.className = "rounded-lg bg-rose-500 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-400";
+    status.innerHTML = `<span id="simDot" class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span> Streaming (3.5s)`;
+    runSimulatorTick();
+    simTimer = setInterval(runSimulatorTick, 3500);
+  });
+
+  document.getElementById("exportPdfBtn").addEventListener("click", async () => {
+    try {
+      await window.PredictIQ.downloadFile("/predictions/reports/export/?export_format=pdf", "predictiq_health_report_fleet.pdf");
+    } catch (err) {
+      const errEl = document.getElementById("dashError");
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("exportCsvBtn").addEventListener("click", async () => {
+    try {
+      await window.PredictIQ.downloadFile("/predictions/reports/export/?export_format=csv", "predictiq_health_report_fleet.csv");
+    } catch (err) {
+      const errEl = document.getElementById("dashError");
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    }
+  });
+
+  window.addEventListener("beforeunload", stopSimulator);
+  document.addEventListener("DOMContentLoaded", loadDashboard);
+</script>
+{% endblock %}

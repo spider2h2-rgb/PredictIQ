@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}PredictIQ — AI-Powered Predictive Maintenance{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="grid grid-cols-1 items-center gap-10 py-6 lg:grid-cols-2 lg:py-12">
+  <div>
+    <span class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+      Industrial IoT · ML + Deep Learning
+    </span>
+    <h2 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+      Predict Machine Failures Before Downtime Strikes
+    </h2>
+    <p class="mt-4 text-base leading-relaxed text-slate-300">
+      PredictIQ combines real-time sensor telemetry monitoring, AI4I 2020 failure probability prediction with SHAP explainability, and NASA C-MAPSS Remaining Useful Life (RUL) deep learning models in one unified platform.
+    </p>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="/login/" class="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.118a7.5 7.5 0 0115 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.5-1.632z" />
+        </svg>
+        Login / Register
+      </a>
+      <a href="/dashboard/" class="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:border-slate-600 hover:bg-slate-800">
+        Open Operations Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- Verified AI Benchmarks Card -->
+  <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Verified Production Models</div>
+    <div class="mt-4 space-y-4">
+      <div class="rounded-xl border border-slate-800 bg-slate-950 p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-white">Phase 1 ML · RandomForest v1.0.0</span>
+          <span class="rounded bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-300">AI4I 2020</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-400">Binary machine failure classification with local &amp; global SHAP explanations.</p>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">PR-AUC</div><div class="font-bold text-emerald-300">0.8946</div></div>
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">ROC-AUC</div><div class="font-bold text-white">0.9778</div></div>
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">Accuracy</div><div class="font-bold text-white">98.93%</div></div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-slate-950 p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-white">Phase 2 DL · LSTM dl-1.0.0</span>
+          <span class="rounded bg-purple-500/15 px-2 py-0.5 text-xs font-medium text-purple-300">NASA C-MAPSS</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-400">30-cycle sequence Remaining Useful Life (RUL) regression for turbofan degradation.</p>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">Test RMSE</div><div class="font-bold text-emerald-300">13.32 cyc</div></div>
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">Test MAE</div><div class="font-bold text-white">9.46 cyc</div></div>
+          <div class="rounded-lg bg-slate-900 p-2"><div class="text-slate-400">Test R²</div><div class="font-bold text-white">0.8895</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="mt-12 border-t border-slate-800 pt-12">
+  <h3 class="text-xl font-bold text-white">Platform Capabilities</h3>
+  <p class="mt-1 text-sm text-slate-400">End-to-end industrial monitoring powered by Django REST Framework, MySQL, and Scikit-learn/TensorFlow.</p>
+
+  <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">Fleet &amp; Maintenance Registry</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Manage industrial machines, track health status transitions, and log maintenance inspections.</p>
+    </div>
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">Sensor Telemetry Charts</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Ingest validated air temperature, process temperature, RPM, torque, and tool wear readings.</p>
+    </div>
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">ML Failure Classification</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Predict failure probability on live sensor snapshots using leak-free Scikit-learn pipelines.</p>
+    </div>
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">DL Remaining Useful Life</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Estimate remaining operational cycles using TensorFlow/Keras LSTM and ANN models.</p>
+    </div>
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">SHAP Explainable AI</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Inspect global sensor drivers and per-prediction positive/negative SHAP attributions.</p>
+    </div>
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h4 class="text-sm font-semibold text-white">Smart Alert Triage</h4>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">Automatic WARNING and CRITICAL alerts with duplicate suppression and resolution tracking.</p>
+    </div>
+  </div>
+</section>
+
+<!-- AI Models Section -->
+<section id="models" class="mt-12 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h3 class="text-lg font-bold text-white">Ready to Monitor Your Plant?</h3>
+      <p class="mt-1 text-sm text-slate-400">Click the Login icon in the header or sign up below to access the full PredictIQ workspace.</p>
+    </div>
+    <div class="flex gap-3">
+      <a href="/login/" class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Sign In</a>
+      <a href="/register/" class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">Register</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

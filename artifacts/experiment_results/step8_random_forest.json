@@ -1,0 +1,61 @@
+{
+  "model": "RandomForestClassifier",
+  "baseline_validation_metrics": {
+    "accuracy": 0.986667,
+    "precision": 0.816327,
+    "recall": 0.784314,
+    "f1": 0.8,
+    "roc_auc": 0.985588,
+    "pr_auc": 0.802852,
+    "brier_score": 0.012419,
+    "confusion_matrix": [
+      [
+        1440,
+        9
+      ],
+      [
+        11,
+        40
+      ]
+    ]
+  },
+  "tuned_params": {
+    "n_estimators": 300,
+    "max_depth": 12,
+    "min_samples_leaf": 2,
+    "max_features": "sqrt",
+    "class_weight": "balanced_subsample"
+  },
+  "tuned_validation_metrics": {
+    "accuracy": 0.988,
+    "precision": 0.866667,
+    "recall": 0.764706,
+    "f1": 0.8125,
+    "roc_auc": 0.980304,
+    "pr_auc": 0.839169,
+    "brier_score": 0.011782,
+    "confusion_matrix": [
+      [
+        1443,
+        6
+      ],
+      [
+        12,
+        39
+      ]
+    ]
+  },
+  "feature_importances": {
+    "Torque [Nm]": 0.28425,
+    "Rotational speed [rpm]": 0.24907,
+    "overstrain_Nm_min": 0.142611,
+    "Tool wear [min]": 0.139797,
+    "temp_diff_K": 0.086816,
+    "Air temperature [K]": 0.051254,
+    "Process temperature [K]": 0.032562,
+    "Type_L": 0.005646,
+    "Type_M": 0.00541,
+    "Type_H": 0.002584
+  },
+  "feature_importance_plot": "artifacts/experiment_results/step8_rf_feature_importance.png"
+}

@@ -1,0 +1,52 @@
+{
+  "model_version": "dl-1.0.0",
+  "selected_model": "LSTM",
+  "random_state": 42,
+  "window_size": 30,
+  "rul_cap": 125,
+  "selected_features": [
+    "op_setting_1",
+    "sensor_2",
+    "sensor_3",
+    "sensor_4",
+    "sensor_7",
+    "sensor_8",
+    "sensor_9",
+    "sensor_11",
+    "sensor_12",
+    "sensor_13",
+    "sensor_14",
+    "sensor_15",
+    "sensor_17",
+    "sensor_20",
+    "sensor_21"
+  ],
+  "scaler_path": "artifacts/scalers/cmapss_fd001_scaler.joblib",
+  "best_ann_config": {
+    "hidden_units": [
+      128,
+      64,
+      32
+    ],
+    "dropout_rate": 0.2,
+    "learning_rate": 0.0005,
+    "batch_size": 64
+  },
+  "best_lstm_config": {
+    "lstm_units": [
+      64,
+      32
+    ],
+    "dense_units": 32,
+    "dropout_rate": 0.2,
+    "learning_rate": 0.001,
+    "batch_size": 64
+  },
+  "library_versions": {
+    "python": "3.14.7",
+    "tensorflow": "2.22.0-rc1",
+    "keras": "3.16.0.dev2026112603",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1"
+  }
+}

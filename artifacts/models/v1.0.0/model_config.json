@@ -1,0 +1,44 @@
+{
+  "model_name": "RandomForest",
+  "model_version": "1.0.0",
+  "random_state": 42,
+  "hyperparameters": {
+    "n_estimators": 450,
+    "min_samples_split": 10,
+    "min_samples_leaf": 1,
+    "max_features": 0.8,
+    "max_depth": null,
+    "class_weight": null
+  },
+  "preprocessing": {
+    "train_size": 0.7,
+    "val_size": 0.15,
+    "test_size": 0.15,
+    "stratify": true,
+    "categorical_features": [
+      "Type"
+    ],
+    "numeric_features": [
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]"
+    ]
+  },
+  "modeling": {
+    "cv_folds": 5,
+    "scoring": "average_precision",
+    "n_iter": 15,
+    "model_version": "1.0.0"
+  },
+  "library_versions": {
+    "python": "3.14.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "shap": "0.54.1",
+    "joblib": "1.6.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "model_name": "RandomForest",
+  "model_version": "1.0.0",
+  "created_at_utc": "2026-11-26T18:56:36.828641+00:00",
+  "raw_dataset_path": "data/raw/ai4i2020.csv",
+  "raw_dataset_sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+  "artifacts": [
+    "full_pipeline.joblib",
+    "preprocessing_pipeline.joblib",
+    "model.joblib",
+    "feature_metadata.json",
+    "model_config.json",
+    "evaluation_results.json",
+    "model_version.json"
+  ]
+}
