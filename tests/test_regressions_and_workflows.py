@@ -453,3 +453,66 @@ def test_controlled_alert_inspection_resume_cross_machine_guard_and_post_reading
     res = client.patch(f"/api/v1/alerts/{alert_id}/resolve/", {}, format="json")
     assert res.status_code == 200
     assert res.data["is_resolved"] is True
+
+
+def test_controlled_batch_csv_computes_accuracy_and_confusion_matrix() -> None:
+    """Labeled batch CSV calculates exact accuracy, precision, recall, F1, and confusion matrix."""
+    client = _auth("reg_eval_eng")
+    csv_body = (
+        "product_type,air_temperature_k,process_temperature_k,rotational_speed_rpm,torque_nm,tool_wear_min,actual_failure\n"
+        "L,298.9,310.2,1400,55.0,150,1\n"
+        "M,298.1,308.6,1550,35.0,40,0\n"
+        "H,299.2,309.5,1420,52.0,110,0\n"
+        "L,298.0,308.5,1580,32.0,60,1\n"
+        ",298.5,309.1,1500,42.0,30,0\n"
+    ).encode("utf-8")
+    upload = SimpleUploadedFile("labeled_eval.csv", csv_body, content_type="text/csv")
+
+    def _side_effect(payload: dict) -> dict:
+        if float(payload["torque_nm"]) >= 50.0:
+            return _fake_ml_critical(payload)
+        return _fake_ml_healthy(payload)
+
+    with patch("apps.predictions.views.predict_machine_failure", side_effect=_side_effect):
+        resp = client.post("/api/v1/predictions/failure/batch/", {"file": upload}, format="multipart")
+
+    assert resp.status_code == 200, resp.data
+    summary = resp.data["summary"]
+    ev = resp.data["evaluation"]
+    assert summary["total_rows"] == 5
+    assert summary["processed_rows"] == 4
+    assert summary["error_rows"] == 1
+    assert summary["evaluated_rows"] == 4
+    assert summary["accuracy_pct"] == 50.0
+
+    assert ev["evaluated_rows"] == 4
+    assert ev["correct_predictions"] == 2
+    assert ev["incorrect_predictions"] == 2
+    assert ev["accuracy"] == 0.5
+    assert ev["accuracy_pct"] == 50.0
+    assert ev["precision"] == 0.5
+    assert ev["recall"] == 0.5
+    assert ev["f1_score"] == 0.5
+    assert ev["confusion_matrix"] == {"tp": 1, "tn": 1, "fp": 1, "fn": 1}
+    assert [r["is_correct"] for r in resp.data["results"]] == [True, True, False, False, None]
+
+
+@pytest.mark.skipif(not HAS_ML_BINARY, reason="Local RandomForest joblib bundle not present")
+def test_real_inference_demo_test_csv_and_batch_sample_endpoint() -> None:
+    """Built-in demo test dataset is served by batch-sample and scores >=90% accuracy with real RF."""
+    demo_csv = REPO_ROOT / "data" / "samples" / "demo_test_dataset.csv"
+    assert demo_csv.is_file()
+
+    client = _auth("reg_demo_real_eng")
+    sample_resp = client.get("/api/v1/predictions/failure/batch-sample/")
+    assert sample_resp.status_code == 200
+    assert b"actual_failure" in sample_resp.content
+
+    upload = SimpleUploadedFile("demo_test_dataset.csv", sample_resp.content, content_type="text/csv")
+    batch_resp = client.post("/api/v1/predictions/failure/batch/", {"file": upload}, format="multipart")
+    assert batch_resp.status_code == 200, batch_resp.data
+    assert batch_resp.data["summary"]["total_rows"] == 20
+    assert batch_resp.data["summary"]["error_rows"] == 0
+    assert batch_resp.data["evaluation"]["evaluated_rows"] == 20
+    assert batch_resp.data["evaluation"]["accuracy_pct"] >= 90.0
+

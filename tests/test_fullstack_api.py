@@ -353,11 +353,13 @@ def test_new_features_recommendations_simulator_batch_reports_and_model_comparis
         format="multipart",
     )
     assert batch_resp.status_code == 200, batch_resp.data
-    assert batch_resp.data["summary"]["total_rows"] == 6
-    assert batch_resp.data["summary"]["processed_rows"] == 6
+    assert batch_resp.data["summary"]["total_rows"] == 20
+    assert batch_resp.data["summary"]["processed_rows"] == 20
     assert batch_resp.data["summary"]["error_rows"] == 0
     assert batch_resp.data["summary"]["critical_count"] >= 1
-    assert len(batch_resp.data["results"]) == 6
+    assert batch_resp.data["evaluation"]["evaluated_rows"] == 20
+    assert batch_resp.data["evaluation"]["accuracy_pct"] is not None
+    assert len(batch_resp.data["results"]) == 20
 
     # 4. CSV & PDF Health Report Exports exclude demo machine and include production CNC-950
     csv_export = client.get("/api/v1/predictions/reports/export/?export_format=csv")

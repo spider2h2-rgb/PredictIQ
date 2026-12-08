@@ -5,8 +5,10 @@ from __future__ import annotations
 import csv
 import io
 import random
+from pathlib import Path
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
@@ -249,6 +251,22 @@ class SimulateTelemetryTickView(APIView):
         return Response(result, status=status.HTTP_201_CREATED)
 
 
+def _parse_optional_actual_failure(raw: dict[str, Any]) -> int | None:
+    """Parse an optional ground-truth failure label (0/1) for test accuracy evaluation."""
+    cleaned = {str(k).strip(): v for k, v in raw.items() if k is not None}
+    for key in ("actual_failure", "Machine failure", "machine_failure", "target", "label", "actual"):
+        if key in cleaned and str(cleaned[key]).strip() != "":
+            val = str(cleaned[key]).strip().lower()
+            if val in {"0", "0.0", "false", "healthy", "normal", "no"}:
+                return 0
+            if val in {"1", "1.0", "true", "failure", "fault", "yes"}:
+                return 1
+            raise ValueError(
+                f"Invalid {key} '{cleaned[key]}'; expected 0 or 1 (healthy/failure)."
+            )
+    return None
+
+
 def _normalize_batch_row(raw: dict[str, Any]) -> dict[str, Any]:
     """Normalize and strictly validate either AI4I or snake_case CSV/JSON rows."""
     cleaned = {str(k).strip(): v for k, v in raw.items() if k is not None}
@@ -345,12 +363,17 @@ class BatchFailurePredictionView(APIView):
         warning_count = 0
         healthy_count = 0
         error_rows = 0
+        tp = 0
+        tn = 0
+        fp = 0
+        fn = 0
         model_name = ""
         model_version = ""
 
         for idx, raw in enumerate(raw_rows, start=1):
             try:
                 payload = _normalize_batch_row(raw)
+                actual_failure = _parse_optional_actual_failure(raw)
                 ml_res = predict_machine_failure(payload)
                 model_name = ml_res["model_name"]
                 model_version = ml_res["model_version"]
@@ -368,12 +391,27 @@ class BatchFailurePredictionView(APIView):
                 else:
                     healthy_count += 1
 
+                pred_val = 1 if ml_res["predicted_failure"] else 0
+                is_correct: bool | None = None
+                if actual_failure is not None:
+                    is_correct = pred_val == actual_failure
+                    if pred_val == 1 and actual_failure == 1:
+                        tp += 1
+                    elif pred_val == 0 and actual_failure == 0:
+                        tn += 1
+                    elif pred_val == 1 and actual_failure == 0:
+                        fp += 1
+                    else:
+                        fn += 1
+
                 results.append(
                     {
                         "row_number": idx,
                         **payload,
                         "predicted_failure": ml_res["predicted_failure"],
                         "failure_probability": ml_res["failure_probability"],
+                        "actual_failure": actual_failure,
+                        "is_correct": is_correct,
                         "health_status": hs,
                         "recommendation": recs[0]["title"] if recs else "",
                         "error": None,
@@ -387,6 +425,8 @@ class BatchFailurePredictionView(APIView):
                         "product_type": str(raw.get("product_type") or raw.get("Type") or "").strip(),
                         "predicted_failure": None,
                         "failure_probability": None,
+                        "actual_failure": None,
+                        "is_correct": None,
                         "health_status": "ERROR",
                         "recommendation": "",
                         "error": str(exc),
@@ -394,6 +434,32 @@ class BatchFailurePredictionView(APIView):
                 )
 
         processed_rows = len(raw_rows) - error_rows
+        evaluated_rows = tp + tn + fp + fn
+        evaluation: dict[str, Any] | None = None
+        accuracy_pct: float | None = None
+        if evaluated_rows > 0:
+            correct = tp + tn
+            accuracy = round(correct / evaluated_rows, 4)
+            accuracy_pct = round((correct / evaluated_rows) * 100.0, 2)
+            precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else None
+            recall = round(tp / (tp + fn), 4) if (tp + fn) > 0 else None
+            f1_score = (
+                round((2 * precision * recall) / (precision + recall), 4)
+                if (precision is not None and recall is not None and (precision + recall) > 0)
+                else None
+            )
+            evaluation = {
+                "evaluated_rows": evaluated_rows,
+                "correct_predictions": correct,
+                "incorrect_predictions": evaluated_rows - correct,
+                "accuracy": accuracy,
+                "accuracy_pct": accuracy_pct,
+                "precision": precision,
+                "recall": recall,
+                "f1_score": f1_score,
+                "confusion_matrix": {"tp": tp, "tn": tn, "fp": fp, "fn": fn},
+            }
+
         return Response(
             {
                 "summary": {
@@ -404,9 +470,12 @@ class BatchFailurePredictionView(APIView):
                     "critical_count": critical_count,
                     "warning_count": warning_count,
                     "healthy_count": healthy_count,
+                    "evaluated_rows": evaluated_rows,
+                    "accuracy_pct": accuracy_pct,
                     "model_name": model_name,
                     "model_version": model_version,
                 },
+                "evaluation": evaluation,
                 "results": results,
             },
             status=status.HTTP_200_OK,
@@ -414,35 +483,39 @@ class BatchFailurePredictionView(APIView):
 
 
 class BatchSampleCsvView(APIView):
-    """GET /api/v1/predictions/failure/batch-sample/ — Download sample CSV for bulk prediction."""
+    """GET /api/v1/predictions/failure/batch-sample/ — Download labeled demo CSV for bulk testing."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        buf = io.StringIO()
-        writer = csv.writer(buf)
-        writer.writerow(
-            [
-                "product_type",
-                "air_temperature_k",
-                "process_temperature_k",
-                "rotational_speed_rpm",
-                "torque_nm",
-                "tool_wear_min",
-            ]
-        )
-        writer.writerows(
-            [
-                ["H", 298.1, 308.6, 1551, 42.8, 15],
-                ["M", 298.9, 309.4, 1495, 45.2, 68],
-                ["L", 300.6, 310.1, 1410, 52.4, 168],
-                ["M", 302.1, 310.6, 1365, 58.9, 206],
-                ["L", 303.2, 311.5, 1320, 65.4, 225],
-                ["H", 299.0, 309.2, 1610, 38.5, 32],
-            ]
-        )
-        resp = HttpResponse(buf.getvalue(), content_type="text/csv; charset=utf-8")
-        resp["Content-Disposition"] = 'attachment; filename="predictiq_batch_sample.csv"'
+        sample_path = Path(settings.BASE_DIR) / "data" / "samples" / "demo_test_dataset.csv"
+        if sample_path.exists():
+            content = sample_path.read_text(encoding="utf-8")
+        else:
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow(
+                [
+                    "product_type",
+                    "air_temperature_k",
+                    "process_temperature_k",
+                    "rotational_speed_rpm",
+                    "torque_nm",
+                    "tool_wear_min",
+                    "actual_failure",
+                ]
+            )
+            writer.writerows(
+                [
+                    ["L", 298.1, 309.0, 1557, 36.0, 56, 0],
+                    ["M", 297.7, 308.5, 1559, 35.2, 127, 0],
+                    ["L", 298.9, 310.2, 2737, 8.8, 142, 1],
+                    ["H", 302.3, 310.9, 1366, 48.4, 130, 1],
+                ]
+            )
+            content = buf.getvalue()
+        resp = HttpResponse(content, content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="predictiq_demo_test_dataset.csv"'
         return resp
 
 
