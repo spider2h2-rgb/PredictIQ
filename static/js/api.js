@@ -224,6 +224,30 @@ window.PredictIQ = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function sourceBadge(source) {
+    const s = String(source || "legacy").toLowerCase();
+    const styles = {
+      production: "border-sky-500/30 bg-sky-500/15 text-sky-300",
+      simulator: "border-purple-500/30 bg-purple-500/15 text-purple-300",
+      seed: "border-slate-600 bg-slate-800 text-slate-300",
+      legacy: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+    };
+    const cls = styles[s] || styles.legacy;
+    return `<span class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium uppercase ${cls}">${escapeHtml(s)}</span>`;
+  }
+
+  function outcomeBadge(outcome, label) {
+    const o = String(outcome || "PENDING").toUpperCase();
+    const styles = {
+      FAULT_FOUND: "border-rose-500/30 bg-rose-500/15 text-rose-300",
+      NO_FAULT_FOUND: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+      FOLLOW_UP_NEEDED: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+      PENDING: "border-sky-500/30 bg-sky-500/15 text-sky-300",
+    };
+    const cls = styles[o] || styles.PENDING;
+    return `<span class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${cls}">${escapeHtml(label || o)}</span>`;
+  }
+
   function renderRecommendations(recs) {
     if (!Array.isArray(recs) || !recs.length) {
       return `<div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-400">No specific maintenance actions flagged.</div>`;
@@ -258,6 +282,8 @@ window.PredictIQ = (() => {
     requestFormData,
     downloadFile,
     renderRecommendations,
+    sourceBadge,
+    outcomeBadge,
     saveAuth,
     clearAuth,
     getUser,

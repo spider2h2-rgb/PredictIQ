@@ -20,6 +20,12 @@ class Prediction(models.Model):
         ("WARNING", "Warning"),
         ("CRITICAL", "Critical"),
     ]
+    DATA_SOURCE_CHOICES = [
+        ("production", "Production"),
+        ("simulator", "Simulator"),
+        ("seed", "Seed"),
+        ("legacy", "Legacy"),
+    ]
 
     machine = models.ForeignKey(
         Machine, on_delete=models.CASCADE, related_name="predictions"
@@ -36,6 +42,9 @@ class Prediction(models.Model):
     predicted_rul = models.FloatField(null=True, blank=True)
     rul_unit = models.CharField(max_length=20, blank=True, default="")
     health_status = models.CharField(max_length=20, choices=HEALTH_CHOICES, default="HEALTHY")
+    data_source = models.CharField(
+        max_length=20, choices=DATA_SOURCE_CHOICES, default="legacy", db_index=True
+    )
     input_payload = models.JSONField(default=dict)
     created_by = models.ForeignKey(
         AppUser, on_delete=models.SET_NULL, null=True, blank=True, related_name="predictions"

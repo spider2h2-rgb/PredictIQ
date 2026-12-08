@@ -6,6 +6,7 @@ from apps.machines.views import (
     MachineDetailView,
     MachineHealthView,
     MachineListCreateView,
+    MachineMaintenanceDetailView,
     MachineMaintenanceListCreateView,
     MachineSummaryView,
 )
@@ -16,4 +17,9 @@ urlpatterns = [
     path("<int:pk>/", MachineDetailView.as_view(), name="machine-detail"),
     path("<int:pk>/health/", MachineHealthView.as_view(), name="machine-health"),
     path("<int:pk>/maintenance/", MachineMaintenanceListCreateView.as_view(), name="machine-maintenance"),
+    path(
+        "<int:pk>/maintenance/<int:record_id>/",
+        MachineMaintenanceDetailView.as_view(),
+        name="machine-maintenance-detail",
+    ),
 ]

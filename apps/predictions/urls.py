@@ -1,4 +1,4 @@
-"""URL routing for Predictions, Explainability, Simulation, Batch & Reports API."""
+"""URL routing for Predictions, Previews, Simulation, Batch & Reports API."""
 
 from django.urls import path
 
@@ -13,6 +13,7 @@ from apps.predictions.views import (
     PredictionExplanationsView,
     PredictionHistoryListView,
     RulPredictionView,
+    RulSamplePreviewView,
     SimulateTelemetryTickView,
 )
 
@@ -23,6 +24,7 @@ urlpatterns = [
     path("simulate-tick/", SimulateTelemetryTickView.as_view(), name="simulate-telemetry-tick"),
     path("reports/export/", HealthReportExportView.as_view(), name="export-health-report"),
     path("rul/", RulPredictionView.as_view(), name="predict-rul"),
+    path("rul/preview/", RulSamplePreviewView.as_view(), name="predict-rul-preview"),
     path("history/", PredictionHistoryListView.as_view(), name="prediction-history"),
     path("explanations/", PredictionExplanationsView.as_view(), name="prediction-explanations"),
     path(

@@ -11,6 +11,7 @@ class SensorReadingSerializer(serializers.ModelSerializer):
 
     machine_code = serializers.CharField(source="machine.machine_code", read_only=True)
     machine_name = serializers.CharField(source="machine.name", read_only=True)
+    is_demo_machine = serializers.BooleanField(source="machine.is_demo", read_only=True)
 
     class Meta:
         model = SensorReading
@@ -19,16 +20,25 @@ class SensorReadingSerializer(serializers.ModelSerializer):
             "machine",
             "machine_code",
             "machine_name",
+            "is_demo_machine",
             "product_type",
             "air_temperature_k",
             "process_temperature_k",
             "rotational_speed_rpm",
             "torque_nm",
             "tool_wear_min",
+            "data_source",
             "recorded_at",
             "created_at",
         )
-        read_only_fields = ("id", "machine_code", "machine_name", "created_at")
+        read_only_fields = (
+            "id",
+            "machine_code",
+            "machine_name",
+            "is_demo_machine",
+            "data_source",
+            "created_at",
+        )
 
     def validate(self, attrs: dict) -> dict:
         try:

@@ -63,18 +63,52 @@
     <div id="mlResult" class="mt-4 hidden rounded-lg border border-slate-800 bg-slate-950 p-4 text-sm"></div>
   </div>
 
-  <!-- Phase 2 DL: NASA C-MAPSS RUL Regression -->
+  <!-- Phase 2 DL: Explicit NASA Sample Preview vs Machine Sequence Mode -->
   <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h3 class="text-sm font-semibold text-white">Phase 2 DL: Remaining Useful Life (RUL)</h3>
         <p class="text-xs text-slate-400">NASA C-MAPSS FD001 Sequential Regression</p>
       </div>
-      <span class="rounded bg-purple-500/15 px-2 py-0.5 text-xs font-medium text-purple-300">RUL Cycles</span>
+      <div class="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs font-semibold">
+        <button id="modePreviewBtn" type="button" class="rounded-md bg-purple-500/25 px-2.5 py-1 text-purple-200">
+          NASA sample preview
+        </button>
+        <button id="modeSequenceBtn" type="button" class="rounded-md px-2.5 py-1 text-slate-400 hover:text-white">
+          Machine sequence
+        </button>
+      </div>
     </div>
 
-    <form id="dlForm" class="mt-4 space-y-3">
-      <div class="grid grid-cols-3 gap-3">
+    <!-- Mode A: NASA Sample Preview (Zero DB writes) -->
+    <form id="dlPreviewForm" class="mt-4 space-y-3">
+      <div class="rounded-lg border border-purple-500/30 bg-purple-500/10 px-3 py-2 text-xs text-purple-200">
+        <strong>Preview Mode:</strong> Evaluates real NASA FD001 benchmark engines and compares predicted vs actual RUL without creating any machine readings, predictions, or alerts.
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">FD001 Engine ID (1–100)</label>
+          <input id="previewEngineId" type="number" min="1" max="100" value="20" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">DL Model</label>
+          <select id="previewModelType" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="LSTM" selected>LSTM (Sequence)</option>
+            <option value="ANN">ANN (Cycle Snapshot)</option>
+          </select>
+        </div>
+      </div>
+      <button id="previewSubmitBtn" type="submit" class="w-full rounded-lg bg-purple-500 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-400">
+        Preview NASA Sample
+      </button>
+    </form>
+
+    <!-- Mode B: Machine Sequence (Persists to selected Machine) -->
+    <form id="dlForm" class="mt-4 hidden space-y-3">
+      <div class="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+        <strong>Machine Sequence Mode:</strong> Paste actual sensor cycle JSON for the selected plant machine. Updates that machine's DL RUL and overall health.
+      </div>
+      <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-medium text-slate-300">Machine</label>
           <select id="dlMachine" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></select>
@@ -86,24 +120,16 @@
             <option value="ANN">ANN (Cycle Snapshot)</option>
           </select>
         </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300">FD001 Engine (1–100)</label>
-          <input id="dlEngineId" type="number" min="1" max="100" value="20" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        </div>
       </div>
 
-      <div class="flex items-center justify-between">
-        <span class="text-xs text-slate-400">Load real NASA C-MAPSS test sequence or paste JSON cycle array:</span>
-        <button id="loadCmapssBtn" type="button" class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700">
-          Load Real Engine Sequence
-        </button>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Machine Sensor Sequence JSON (min 30 cycles for LSTM)</label>
+        <textarea id="dlSequenceJson" rows="5" required placeholder='[{"cycle":1,"op_setting_1":0.002,"sensor_2":641.8,...}, ...]'
+          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"></textarea>
       </div>
-
-      <textarea id="dlSequenceJson" rows="5" placeholder='Loaded sequence JSON will appear here (or leave filled with Engine ID above)...'
-        class="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"></textarea>
 
       <button id="dlSubmit" type="submit" class="w-full rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400">
-        Predict Remaining Useful Life
+        Run & Save Machine RUL
       </button>
     </form>
 
@@ -116,7 +142,7 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h3 class="text-sm font-semibold text-white">Bulk CSV Failure Prediction (Batch Scoring)</h3>
-      <p class="mt-1 text-xs text-slate-400">Upload a CSV file (up to 200 sensor rows) to score all rows at once using Phase 1 ML.</p>
+      <p class="mt-1 text-xs text-slate-400">Upload a CSV file (up to 200 sensor rows). Every row must explicitly specify product_type (L, M, or H).</p>
     </div>
     <button id="downloadBatchSampleBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800">
       Download Sample CSV
@@ -134,7 +160,7 @@
     </button>
   </form>
 
-  <div id="batchSummary" class="mt-4 hidden grid grid-cols-2 gap-3 sm:grid-cols-5"></div>
+  <div id="batchSummary" class="mt-4 hidden grid grid-cols-2 gap-3 sm:grid-cols-6"></div>
 
   <div id="batchResultsWrap" class="mt-4 hidden overflow-x-auto max-h-72">
     <table class="w-full text-left text-xs">
@@ -147,7 +173,7 @@
           <th class="py-2 pr-3">Wear</th>
           <th class="py-2 pr-3">Probability</th>
           <th class="py-2 pr-3">Health</th>
-          <th class="py-2">Recommended Action</th>
+          <th class="py-2">Recommended Action / Error</th>
         </tr>
       </thead>
       <tbody id="batchResultsBody" class="divide-y divide-slate-800 text-slate-300"></tbody>
@@ -157,13 +183,19 @@
 
 <!-- Prediction History -->
 <div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <h3 class="text-sm font-semibold text-white">Prediction History</h3>
-    <select id="historyTaskFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
-      <option value="">All Tasks</option>
-      <option value="ML_FAILURE">ML_FAILURE</option>
-      <option value="DL_RUL">DL_RUL</option>
-    </select>
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="inline-flex items-center gap-1.5 text-xs text-slate-300">
+        <input id="historyIncludeDemo" type="checkbox" class="rounded border-slate-700 bg-slate-950" />
+        Include Simulator
+      </label>
+      <select id="historyTaskFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+        <option value="">All Tasks</option>
+        <option value="ML_FAILURE">ML_FAILURE</option>
+        <option value="DL_RUL">DL_RUL</option>
+      </select>
+    </div>
   </div>
   <div class="mt-4 overflow-x-auto">
     <table class="w-full text-left text-xs">
@@ -171,6 +203,7 @@
         <tr>
           <th class="py-2 pr-3">ID</th>
           <th class="py-2 pr-3">Machine</th>
+          <th class="py-2 pr-3">Source</th>
           <th class="py-2 pr-3">Task</th>
           <th class="py-2 pr-3">Result</th>
           <th class="py-2 pr-3">Health</th>
@@ -196,6 +229,29 @@
     }`;
   }
 
+  function switchDlMode(mode) {
+    const previewBtn = document.getElementById("modePreviewBtn");
+    const seqBtn = document.getElementById("modeSequenceBtn");
+    const previewForm = document.getElementById("dlPreviewForm");
+    const seqForm = document.getElementById("dlForm");
+    document.getElementById("dlResult").classList.add("hidden");
+
+    if (mode === "preview") {
+      previewForm.classList.remove("hidden");
+      seqForm.classList.add("hidden");
+      previewBtn.className = "rounded-md bg-purple-500/25 px-2.5 py-1 text-purple-200";
+      seqBtn.className = "rounded-md px-2.5 py-1 text-slate-400 hover:text-white";
+    } else {
+      previewForm.classList.add("hidden");
+      seqForm.classList.remove("hidden");
+      previewBtn.className = "rounded-md px-2.5 py-1 text-slate-400 hover:text-white";
+      seqBtn.className = "rounded-md bg-sky-500/25 px-2.5 py-1 text-sky-200";
+    }
+  }
+
+  document.getElementById("modePreviewBtn").addEventListener("click", () => switchDlMode("preview"));
+  document.getElementById("modeSequenceBtn").addEventListener("click", () => switchDlMode("sequence"));
+
   async function initMachines() {
     const data = await window.PredictIQ.request("/machines/");
     const rows = data.results || [];
@@ -208,7 +264,12 @@
 
   async function loadHistory() {
     const task = document.getElementById("historyTaskFilter").value;
-    const data = await window.PredictIQ.request(`/predictions/history/?task_type=${encodeURIComponent(task)}`);
+    const includeDemo = document.getElementById("historyIncludeDemo").checked;
+    const params = new URLSearchParams();
+    if (task) params.set("task_type", task);
+    if (includeDemo) params.set("include_demo", "true");
+
+    const data = await window.PredictIQ.request(`/predictions/history/?${params.toString()}`);
     const rows = data.results || [];
     const tbody = document.getElementById("predHistoryBody");
     tbody.innerHTML = rows.length
@@ -220,6 +281,7 @@
             <tr>
               <td class="py-2.5 pr-3">#${p.id}</td>
               <td class="py-2.5 pr-3 font-medium text-white">${window.PredictIQ.escapeHtml(p.machine_code)}</td>
+              <td class="py-2.5 pr-3">${window.PredictIQ.sourceBadge(p.data_source)}</td>
               <td class="py-2.5 pr-3">${p.task_type}</td>
               <td class="py-2.5 pr-3">${outcome}</td>
               <td class="py-2.5 pr-3">${window.PredictIQ.statusBadge(p.health_status)}</td>
@@ -228,19 +290,8 @@
             </tr>
           `;
         }).join("")
-      : `<tr><td colspan="7" class="py-4 text-center text-slate-400">No predictions yet.</td></tr>`;
+      : `<tr><td colspan="8" class="py-4 text-center text-slate-400">No predictions yet.</td></tr>`;
   }
-
-  document.getElementById("loadCmapssBtn").addEventListener("click", async () => {
-    const eid = Number(document.getElementById("dlEngineId").value || 20);
-    try {
-      const data = await window.PredictIQ.request(`/predictions/cmapss-sample/${eid}/`);
-      document.getElementById("dlSequenceJson").value = JSON.stringify(data.sequence);
-      showPredMsg(`Loaded ${data.cycles_count} real NASA FD001 cycles for Engine #${eid}.`);
-    } catch (err) {
-      showPredMsg(err.message, true);
-    }
-  });
 
   document.getElementById("mlForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -268,7 +319,11 @@
           <span class="font-semibold text-white">Failure Probability: ${window.PredictIQ.formatProb(p.failure_probability)}</span>
           ${window.PredictIQ.statusBadge(p.health_status)}
         </div>
-        <div class="mt-2 text-xs text-slate-400">Model: ${window.PredictIQ.escapeHtml(p.model_name)} v${window.PredictIQ.escapeHtml(p.model_version_str)} · <a href="/explainability/" class="text-emerald-400 underline">View SHAP Explanation →</a></div>
+        <div class="mt-1 text-xs text-slate-400">
+          Machine Overall Status: <strong>${window.PredictIQ.escapeHtml(res.machine?.status || p.health_status)}</strong> ·
+          Model: ${window.PredictIQ.escapeHtml(p.model_name)} v${window.PredictIQ.escapeHtml(p.model_version_str)} ·
+          <a href="/explainability/" class="text-emerald-400 underline">View SHAP Explanation →</a>
+        </div>
         <div class="mt-3">${window.PredictIQ.renderRecommendations(res.recommendations)}</div>
       `;
       await loadHistory();
@@ -280,36 +335,79 @@
     }
   });
 
+  document.getElementById("dlPreviewForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("previewSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "Running Preview...";
+    try {
+      const res = await window.PredictIQ.request("/predictions/rul/preview/", {
+        method: "POST",
+        body: JSON.stringify({
+          engine_id: Number(document.getElementById("previewEngineId").value || 20),
+          model_type: document.getElementById("previewModelType").value,
+        }),
+      });
+      const out = document.getElementById("dlResult");
+      out.classList.remove("hidden");
+      out.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-purple-200">NASA Sample Preview · Engine #${res.engine_id} (${res.cycles_observed} cycles)</span>
+          ${window.PredictIQ.statusBadge(res.health_status)}
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+            <div class="text-slate-400">Predicted RUL</div>
+            <div class="mt-0.5 text-base font-bold text-white">${res.predicted_rul} ${res.rul_unit}</div>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+            <div class="text-slate-400">Actual Reference RUL</div>
+            <div class="mt-0.5 text-base font-bold text-emerald-300">${res.actual_rul_reference} ${res.rul_unit}</div>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+            <div class="text-slate-400">Absolute Error</div>
+            <div class="mt-0.5 text-base font-bold text-sky-300">${res.absolute_error} ${res.rul_unit}</div>
+          </div>
+        </div>
+        <div class="mt-2 text-xs text-slate-400">Model: ${window.PredictIQ.escapeHtml(res.model_name)} (${window.PredictIQ.escapeHtml(res.model_version)}) · Preview only — zero machine records saved.</div>
+        <div class="mt-3">${window.PredictIQ.renderRecommendations(res.recommendations)}</div>
+      `;
+    } catch (err) {
+      showPredMsg(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Preview NASA Sample";
+    }
+  });
+
   document.getElementById("dlForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("dlSubmit");
     btn.disabled = true;
-    btn.textContent = "Running DL RUL...";
+    btn.textContent = "Running Machine RUL...";
     try {
       const rawSeq = document.getElementById("dlSequenceJson").value.trim();
-      const body = {
-        machine_id: Number(document.getElementById("dlMachine").value),
-        model_type: document.getElementById("dlModelType").value,
-      };
-      if (rawSeq) {
-        body.sequence = JSON.parse(rawSeq);
-      } else {
-        body.sample_engine_id = Number(document.getElementById("dlEngineId").value || 20);
-      }
-
+      const sequence = JSON.parse(rawSeq);
       const res = await window.PredictIQ.request("/predictions/rul/", {
         method: "POST",
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          machine_id: Number(document.getElementById("dlMachine").value),
+          model_type: document.getElementById("dlModelType").value,
+          sequence,
+        }),
       });
       const p = res.prediction;
       const out = document.getElementById("dlResult");
       out.classList.remove("hidden");
       out.innerHTML = `
         <div class="flex items-center justify-between">
-          <span class="font-semibold text-white">Estimated RUL: ${p.predicted_rul} ${p.rul_unit}</span>
+          <span class="font-semibold text-white">Saved Estimated RUL: ${p.predicted_rul} ${p.rul_unit}</span>
           ${window.PredictIQ.statusBadge(p.health_status)}
         </div>
-        <div class="mt-2 text-xs text-slate-400">Model: ${window.PredictIQ.escapeHtml(p.model_name)} (${window.PredictIQ.escapeHtml(p.model_version_str)}) · ${window.PredictIQ.formatDate(p.created_at)}</div>
+        <div class="mt-2 text-xs text-slate-400">
+          Machine Overall Status: <strong>${window.PredictIQ.escapeHtml(res.machine?.status || p.health_status)}</strong> ·
+          Model: ${window.PredictIQ.escapeHtml(p.model_name)} (${window.PredictIQ.escapeHtml(p.model_version_str)}) · ${window.PredictIQ.formatDate(p.created_at)}
+        </div>
         <div class="mt-3">${window.PredictIQ.renderRecommendations(res.recommendations)}</div>
       `;
       await loadHistory();
@@ -317,7 +415,7 @@
       showPredMsg(err.message, true);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Predict Remaining Useful Life";
+      btn.textContent = "Run & Save Machine RUL";
     }
   });
 
@@ -347,10 +445,11 @@
       sumEl.classList.remove("hidden");
       sumEl.innerHTML = `
         <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs"><div class="text-slate-400">Total Rows</div><div class="text-lg font-bold text-white">${s.total_rows ?? 0}</div></div>
+        <div class="rounded-lg border border-sky-500/20 bg-slate-950 p-3 text-xs"><div class="text-sky-400">Succeeded</div><div class="text-lg font-bold text-sky-300">${s.processed_rows ?? 0}</div></div>
         <div class="rounded-lg border border-emerald-500/20 bg-slate-950 p-3 text-xs"><div class="text-emerald-400">Healthy</div><div class="text-lg font-bold text-emerald-300">${s.healthy_count ?? 0}</div></div>
         <div class="rounded-lg border border-amber-500/20 bg-slate-950 p-3 text-xs"><div class="text-amber-400">Warning</div><div class="text-lg font-bold text-amber-300">${s.warning_count ?? 0}</div></div>
         <div class="rounded-lg border border-rose-500/20 bg-slate-950 p-3 text-xs"><div class="text-rose-400">Critical</div><div class="text-lg font-bold text-rose-300">${s.critical_count ?? 0}</div></div>
-        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs"><div class="text-slate-400">Errors</div><div class="text-lg font-bold text-slate-200">${s.error_rows ?? 0}</div></div>
+        <div class="rounded-lg border border-rose-500/30 bg-slate-950 p-3 text-xs"><div class="text-rose-300">Errors</div><div class="text-lg font-bold text-rose-200">${s.error_rows ?? 0}</div></div>
       `;
 
       document.getElementById("batchResultsWrap").classList.remove("hidden");
@@ -358,16 +457,16 @@
       document.getElementById("batchResultsBody").innerHTML = latestBatchResults.map((r) => `
         <tr>
           <td class="py-2 pr-3">#${r.row_number}</td>
-          <td class="py-2 pr-3">${window.PredictIQ.escapeHtml(r.product_type)}</td>
+          <td class="py-2 pr-3">${window.PredictIQ.escapeHtml(r.product_type || "—")}</td>
           <td class="py-2 pr-3">${r.rotational_speed_rpm ?? "—"}</td>
           <td class="py-2 pr-3">${r.torque_nm ?? "—"}</td>
           <td class="py-2 pr-3">${r.tool_wear_min ?? "—"}</td>
           <td class="py-2 pr-3">${r.error ? "—" : window.PredictIQ.formatProb(r.failure_probability)}</td>
           <td class="py-2 pr-3">${window.PredictIQ.statusBadge(r.health_status)}</td>
-          <td class="py-2">${window.PredictIQ.escapeHtml(r.error || r.recommendation)}</td>
+          <td class="py-2 ${r.error ? "text-rose-300" : ""}">${window.PredictIQ.escapeHtml(r.error || r.recommendation)}</td>
         </tr>
       `).join("");
-      showPredMsg(`Batch scoring complete: ${s.processed_rows}/${s.total_rows} rows scored.`);
+      showPredMsg(`Batch scoring complete: ${s.processed_rows} succeeded, ${s.error_rows} errors (out of ${s.total_rows}).`, s.error_rows > 0 && s.processed_rows === 0);
     } catch (err) {
       showPredMsg(err.message, true);
     } finally {
@@ -395,6 +494,7 @@
   });
 
   document.getElementById("historyTaskFilter").addEventListener("change", loadHistory);
+  document.getElementById("historyIncludeDemo").addEventListener("change", loadHistory);
   document.addEventListener("DOMContentLoaded", async () => {
     await initMachines();
     await loadHistory();

@@ -6,8 +6,12 @@
 <div id="alertMsg" class="mb-4 hidden rounded-lg border px-4 py-3 text-sm"></div>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
-  <div class="text-sm text-slate-300">Filter Alerts by Machine, Severity, or Resolution Status</div>
-  <div class="flex flex-wrap gap-2">
+  <div class="text-sm text-slate-300">Filter Alerts by Machine, Severity, Source, or Resolution Status</div>
+  <div class="flex flex-wrap items-center gap-2">
+    <label class="inline-flex items-center gap-1.5 px-2 text-xs text-slate-300">
+      <input id="alertIncludeDemo" type="checkbox" class="rounded border-slate-700 bg-slate-950" />
+      Include Simulator
+    </label>
     <select id="alertMachineFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
       <option value="">All Machines</option>
     </select>
@@ -15,6 +19,13 @@
       <option value="">All Severities</option>
       <option value="CRITICAL">CRITICAL</option>
       <option value="WARNING">WARNING</option>
+    </select>
+    <select id="alertSourceFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+      <option value="">All Sources</option>
+      <option value="production">production</option>
+      <option value="seed">seed</option>
+      <option value="simulator">simulator</option>
+      <option value="legacy">legacy</option>
     </select>
     <select id="alertResolvedFilter" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
       <option value="">All States</option>
@@ -42,9 +53,13 @@
     const m = document.getElementById("alertMachineFilter").value;
     const s = document.getElementById("alertSeverityFilter").value;
     const r = document.getElementById("alertResolvedFilter").value;
+    const src = document.getElementById("alertSourceFilter").value;
+    const inc = document.getElementById("alertIncludeDemo").checked;
     if (m) params.set("machine_id", m);
     if (s) params.set("severity", s);
     if (r) params.set("is_resolved", r);
+    if (src) params.set("data_source", src);
+    if (inc) params.set("include_demo", "true");
 
     const data = await window.PredictIQ.request(`/alerts/?${params.toString()}`);
     const rows = data.results || [];
@@ -58,23 +73,41 @@
     box.innerHTML = rows.map((a) => `
       <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             ${window.PredictIQ.statusBadge(a.severity)}
             <span class="font-semibold text-white">${window.PredictIQ.escapeHtml(a.title)}</span>
             <span class="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">${a.source_task}</span>
+            ${window.PredictIQ.sourceBadge(a.data_source)}
+            ${a.inspection_outcome ? window.PredictIQ.outcomeBadge(a.inspection_outcome, a.inspection_outcome_display) : ""}
           </div>
           <p class="mt-1 text-sm text-slate-300">${window.PredictIQ.escapeHtml(a.message)}</p>
           <div class="mt-1 text-xs text-slate-400">Created: ${window.PredictIQ.formatDate(a.created_at)} ${a.is_resolved ? `· Resolved by ${window.PredictIQ.escapeHtml(a.resolved_by_username || "system")}` : ""}</div>
         </div>
-        <div>
-          ${a.is_resolved
-            ? `<span class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">Resolved</span>`
-            : `<button onclick="resolveAlert(${a.id})" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Mark Resolved</button>`
-          }
+        <div class="flex flex-wrap items-center gap-2">
+          ${!a.is_resolved ? `
+            <button onclick="startInspection(${a.id}, ${a.machine})" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25">
+              ${a.active_inspection_id ? "Resume Inspection" : "Start Inspection"}
+            </button>
+            <button onclick="resolveAlert(${a.id})" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Mark Resolved</button>
+          ` : `
+            <a href="/machines/${a.machine}/" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800">View Machine</a>
+            <span class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">Resolved</span>
+          `}
         </div>
       </div>
     `).join("");
   }
+
+  window.startInspection = async function (alertId, machineId) {
+    try {
+      const res = await window.PredictIQ.request(`/alerts/${alertId}/start-inspection/`, { method: "POST" });
+      window.location.href = `/machines/${machineId}/?inspection=${res.inspection.id}`;
+    } catch (err) {
+      const el = document.getElementById("alertMsg");
+      el.textContent = err.message;
+      el.className = "mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300";
+    }
+  };
 
   window.resolveAlert = async function (id) {
     try {
@@ -88,6 +121,7 @@
   };
 
   document.getElementById("applyAlertFilter").addEventListener("click", loadAlerts);
+  document.getElementById("alertIncludeDemo").addEventListener("change", loadAlerts);
   document.addEventListener("DOMContentLoaded", async () => {
     await loadMachineDropdown();
     await loadAlerts();

@@ -18,9 +18,10 @@ from services.recommendation_service import (
 
 
 def _collect_report_rows(machine_id: int | None = None) -> dict[str, Any]:
-    machines_qs = Machine.objects.all().order_by("machine_code")
     if machine_id is not None:
-        machines_qs = machines_qs.filter(pk=machine_id)
+        machines_qs = Machine.objects.filter(pk=machine_id).order_by("machine_code")
+    else:
+        machines_qs = Machine.objects.filter(is_demo=False).order_by("machine_code")
 
     machines = list(machines_qs)
     rows: list[dict[str, Any]] = []
@@ -32,6 +33,7 @@ def _collect_report_rows(machine_id: int | None = None) -> dict[str, Any]:
             .select_related("model_version", "explanation")
             .first()
         )
+        latest_sensor = SensorReading.objects.filter(machine=m).first()
         latest_ml = (
             Prediction.objects.filter(machine=m, task_type="ML_FAILURE")
             .select_related("model_version", "explanation")
@@ -43,6 +45,16 @@ def _collect_report_rows(machine_id: int | None = None) -> dict[str, Any]:
             .first()
         )
         open_alerts = Alert.objects.filter(machine=m, is_resolved=False).count()
+
+        data_source = (
+            latest_pred.data_source
+            if latest_pred is not None
+            else (
+                latest_sensor.data_source
+                if latest_sensor is not None
+                else ("simulator" if m.is_demo else "legacy")
+            )
+        )
 
         top_rec_text = "Routine monitoring"
         recs: list[dict[str, str]] = []
@@ -86,6 +98,7 @@ def _collect_report_rows(machine_id: int | None = None) -> dict[str, Any]:
                 "machine_type": m.machine_type,
                 "location": m.location,
                 "status": m.status,
+                "data_source": data_source,
                 "open_alerts": open_alerts,
                 "last_failure_prob_pct": prob_pct,
                 "last_rul": round(m.last_predicted_rul, 2) if m.last_predicted_rul is not None else None,
@@ -107,11 +120,15 @@ def _collect_report_rows(machine_id: int | None = None) -> dict[str, Any]:
     alerts_qs = Alert.objects.filter(is_resolved=False).select_related("machine")
     if machine_id is not None:
         alerts_qs = alerts_qs.filter(machine_id=machine_id)
+    else:
+        alerts_qs = alerts_qs.filter(machine__is_demo=False)
     active_alerts = list(alerts_qs[:10])
 
     sensors_qs = SensorReading.objects.select_related("machine")
     if machine_id is not None:
         sensors_qs = sensors_qs.filter(machine_id=machine_id)
+    else:
+        sensors_qs = sensors_qs.filter(machine__is_demo=False)
     recent_sensors = list(sensors_qs[:20])[::-1]
 
     return {
@@ -143,6 +160,7 @@ def build_health_csv(machine_id: int | None = None) -> str:
             "Type",
             "Location",
             "Status",
+            "Data Source",
             "Open Alerts",
             "Last Failure Prob (%)",
             "Last RUL (cycles)",
@@ -160,6 +178,7 @@ def build_health_csv(machine_id: int | None = None) -> str:
                 row["machine_type"],
                 row["location"],
                 row["status"],
+                row["data_source"],
                 row["open_alerts"],
                 f"{row['last_failure_prob_pct']:.2f}" if row["last_failure_prob_pct"] is not None else "N/A",
                 f"{row['last_rul']:.2f}" if row["last_rul"] is not None else "N/A",
@@ -250,8 +269,8 @@ def build_health_pdf(machine_id: int | None = None) -> bytes:
             ax.text(0.0, y_cursor, "1. Machine Fleet Health Overview", fontsize=11, fontweight="bold", color="#0f172a")
             y_cursor -= 0.025
 
-            headers = ["Code", "Machine Name", "Status", "ML Prob (%)", "DL RUL", "Alerts"]
-            col_x = [0.0, 0.14, 0.44, 0.58, 0.73, 0.88]
+            headers = ["Code", "Machine Name", "Status", "Source", "ML Prob", "DL RUL", "Alerts"]
+            col_x = [0.0, 0.13, 0.40, 0.52, 0.65, 0.78, 0.91]
             ax.add_patch(plt.Rectangle((0.0, y_cursor - 0.008), 1.0, 0.028, facecolor="#e2e8f0", edgecolor="none"))
             for hx, htxt in zip(col_x, headers):
                 ax.text(hx + 0.008, y_cursor + 0.003, htxt, fontsize=8, fontweight="bold", color="#1e293b")
@@ -266,15 +285,16 @@ def build_health_pdf(machine_id: int | None = None) -> bytes:
                     rul_s = f"{row['last_rul']:.1f} cyc" if row["last_rul"] is not None else "—"
                     vals = [
                         row["machine_code"],
-                        row["name"][:28],
+                        row["name"][:24],
                         row["status"],
+                        row["data_source"],
                         prob_s,
                         rul_s,
                         str(row["open_alerts"]),
                     ]
                     for vx, vtxt in zip(col_x, vals):
                         color = "#e11d48" if vtxt == "CRITICAL" else ("#d97706" if vtxt == "WARNING" else "#0f172a")
-                        ax.text(vx + 0.008, y_cursor, vtxt, fontsize=8, color=color)
+                        ax.text(vx + 0.008, y_cursor, vtxt, fontsize=7.8, color=color)
                     ax.plot([0.0, 1.0], [y_cursor - 0.008, y_cursor - 0.008], color="#e2e8f0", linewidth=0.6)
                     y_cursor -= 0.028
 

@@ -69,6 +69,11 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="text-sm font-semibold text-white">Filter Telemetry History</h3>
       <div class="flex flex-wrap gap-2">
+        <select id="sensorScope" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+          <option value="prod" selected>Production Fleet</option>
+          <option value="all">Include Simulator</option>
+          <option value="sim">Simulator Only</option>
+        </select>
         <select id="filterMachine" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
           <option value="">All Machines</option>
         </select>
@@ -82,6 +87,7 @@
         <thead class="border-b border-slate-800 uppercase text-slate-400">
           <tr>
             <th class="py-2 pr-3">Machine</th>
+            <th class="py-2 pr-3">Source</th>
             <th class="py-2 pr-3">Air [K]</th>
             <th class="py-2 pr-3">Proc [K]</th>
             <th class="py-2 pr-3">RPM</th>
@@ -138,9 +144,15 @@
   async function loadSensors() {
     const params = new URLSearchParams();
     const m = document.getElementById("filterMachine").value;
+    const scope = document.getElementById("sensorScope").value;
     const s = document.getElementById("startDate").value;
     const e = document.getElementById("endDate").value;
     if (m) params.set("machine_id", m);
+    if (scope === "all") params.set("include_demo", "true");
+    if (scope === "sim") {
+      params.set("include_demo", "true");
+      params.set("data_source", "simulator");
+    }
     if (s) params.set("start_date", s);
     if (e) params.set("end_date", e);
 
@@ -151,6 +163,7 @@
       ? rows.map((r) => `
           <tr>
             <td class="py-2 pr-3 font-medium text-white">${window.PredictIQ.escapeHtml(r.machine_code)}</td>
+            <td class="py-2 pr-3">${window.PredictIQ.sourceBadge(r.data_source)}</td>
             <td class="py-2 pr-3">${r.air_temperature_k}</td>
             <td class="py-2 pr-3">${r.process_temperature_k}</td>
             <td class="py-2 pr-3">${r.rotational_speed_rpm}</td>
@@ -159,7 +172,7 @@
             <td class="py-2">${window.PredictIQ.formatDate(r.recorded_at)}</td>
           </tr>
         `).join("")
-      : `<tr><td colspan="7" class="py-4 text-center text-slate-400">No sensor readings recorded.</td></tr>`;
+      : `<tr><td colspan="8" class="py-4 text-center text-slate-400">No sensor readings recorded.</td></tr>`;
 
     const ordered = [...rows].reverse();
     const labels = ordered.map((r) => `#${r.id}`);
@@ -204,17 +217,15 @@
     if (sensorSimBusy) return;
     sensorSimBusy = true;
     try {
-      const selectedMachine = document.getElementById("filterMachine").value;
       const body = { mode: document.getElementById("sensorSimMode").value };
-      if (selectedMachine) body.machine_id = Number(selectedMachine);
-
       const res = await window.PredictIQ.request("/predictions/simulate-tick/", {
         method: "POST",
         body: JSON.stringify(body),
       });
       const msgEl = document.getElementById("sensorMsg");
-      msgEl.textContent = `Streamed ${res.prediction.machine_code}: Failure Risk ${window.PredictIQ.formatProb(res.prediction.failure_probability)} (${res.prediction.health_status})`;
-      msgEl.className = "mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300";
+      msgEl.textContent = `Streamed isolated demo ${res.prediction.machine_code}: Failure Risk ${window.PredictIQ.formatProb(res.prediction.failure_probability)} (${res.prediction.health_status})`;
+      msgEl.className = "mb-4 rounded-lg border border-purple-500/30 bg-purple-500/10 px-4 py-3 text-sm text-purple-200";
+      document.getElementById("sensorScope").value = "sim";
       await loadSensors();
     } catch (err) {
       const msgEl = document.getElementById("sensorMsg");

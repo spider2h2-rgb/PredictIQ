@@ -1,4 +1,4 @@
-"""Alert generation service with duplicate suppression."""
+"""Alert generation service with duplicate suppression and data source tagging."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ def evaluate_and_create_alert(
     source_task: str,
     health_status: str,
     details: str,
+    data_source: str = "production",
 ) -> Alert | None:
     """Create a WARNING/CRITICAL alert unless an identical unresolved alert already exists."""
     if health_status not in {"WARNING", "CRITICAL"}:
@@ -40,6 +41,7 @@ def evaluate_and_create_alert(
         severity=health_status,
         title=title,
         message=details,
+        data_source=data_source,
     )
 
 

@@ -277,94 +277,10 @@ def test_seed_demo_data_command_is_idempotent() -> None:
 
 
 def test_new_features_recommendations_simulator_batch_reports_and_model_comparison() -> None:
-    """Verify recommendations, live simulator tick, bulk CSV batch scoring, PDF/CSV export & model comparison."""
+    """Verify recommendations, isolated simulator tick, bulk CSV, PDF/CSV export & model comparison."""
     client, _ = _auth_client("feat_eng", "feat@predictiq.local", "StrongPass123", role="engineer")
 
     machine_resp = client.post(
-        "/api/v1/machines/",
-        {
-            "machine_code": "SIM-777",
-            "name": "Telemetry Simulator Mill",
-            "machine_type": "M",
-            "location": "Bay 7",
-        },
-        format="json",
-    )
-    assert machine_resp.status_code == 201
-    machine_id = machine_resp.data["id"]
-
-    # 1. Live IoT simulator tick + recommendations
-    sim_resp = client.post(
-        "/api/v1/predictions/simulate-tick/",
-        {"machine_id": machine_id, "mode": "stress"},
-        format="json",
-    )
-    assert sim_resp.status_code == 201, sim_resp.data
-    assert sim_resp.data["sensor_reading"] is not None
-    assert sim_resp.data["prediction"]["machine_code"] == "SIM-777"
-    assert len(sim_resp.data["recommendations"]) >= 1
-
-    # Explanations & machine health also carry actionable recommendations
-    exp_resp = client.get(f"/api/v1/predictions/explanations/?machine_id={machine_id}")
-    assert exp_resp.status_code == 200
-    assert len(exp_resp.data["local_explanations"][0]["recommendations"]) >= 1
-
-    health_resp = client.get(f"/api/v1/machines/{machine_id}/health/")
-    assert health_resp.status_code == 200
-    assert len(health_resp.data["recommendations"]) >= 1
-
-    # 2. Sample CSV download & Bulk CSV failure prediction
-    sample_resp = client.get("/api/v1/predictions/failure/batch-sample/")
-    assert sample_resp.status_code == 200
-    assert "text/csv" in sample_resp["Content-Type"]
-    assert b"product_type" in sample_resp.content
-
-    csv_upload = SimpleUploadedFile(
-        "batch.csv",
-        sample_resp.content,
-        content_type="text/csv",
-    )
-    batch_resp = client.post(
-        "/api/v1/predictions/failure/batch/",
-        {"file": csv_upload},
-        format="multipart",
-    )
-    assert batch_resp.status_code == 200, batch_resp.data
-    assert batch_resp.data["summary"]["processed_rows"] == 6
-    assert batch_resp.data["summary"]["error_rows"] == 0
-    assert len(batch_resp.data["results"]) == 6
-    assert batch_resp.data["results"][0]["recommendation"]
-
-    # 3. PDF & CSV Health Report export
-    csv_report = client.get(f"/api/v1/predictions/reports/export/?export_format=csv&machine_id={machine_id}")
-    assert csv_report.status_code == 200
-    assert "text/csv" in csv_report["Content-Type"]
-    assert b"Machine Code" in csv_report.content
-    assert b"SIM-777" in csv_report.content
-
-    pdf_report = client.get("/api/v1/predictions/reports/export/?export_format=pdf")
-    assert pdf_report.status_code == 200
-    assert "application/pdf" in pdf_report["Content-Type"]
-    assert pdf_report.content.startswith(b"%PDF")
-
-    # 4. Model Comparison API (real saved Phase 1 ML & Phase 2 DL benchmarks)
-    cmp_resp = client.get("/api/v1/models/comparison/")
-    assert cmp_resp.status_code == 200
-    assert cmp_resp.data["phase1_ml"]["selected_model"] == "RandomForest"
-    for ml_name in ("LogisticRegression", "RandomForest", "XGBoost"):
-        assert ml_name in cmp_resp.data["phase1_ml"]["test_metrics"]
-    assert cmp_resp.data["phase2_dl"]["selected_model"] == "LSTM"
-    for dl_name in ("ANN", "LSTM"):
-        assert dl_name in cmp_resp.data["phase2_dl"]["models"]
-
-
-
-def test_new_features_recommendations_simulator_batch_reports_and_model_comparison() -> None:
-    """Verify recommendations, live IoT simulator, bulk CSV scoring, PDF/CSV export, and model comparison."""
-    from django.core.files.uploadedfile import SimpleUploadedFile
-
-    client, _ = _auth_client("feat_eng", "feat@predictiq.local", "StrongPass123", role="engineer")
-    machine = client.post(
         "/api/v1/machines/",
         {
             "machine_code": "CNC-950",
@@ -374,8 +290,8 @@ def test_new_features_recommendations_simulator_batch_reports_and_model_comparis
         },
         format="json",
     )
-    assert machine.status_code == 201
-    machine_id = machine.data["id"]
+    assert machine_resp.status_code == 201
+    machine_id = machine_resp.data["id"]
 
     # 1. ML & DL Predictions + Machine Health + Explanations include recommendations
     ml_resp = client.post(
@@ -411,15 +327,17 @@ def test_new_features_recommendations_simulator_batch_reports_and_model_comparis
     assert exp_resp.status_code == 200
     assert len(exp_resp.data["local_explanations"][0]["recommendations"]) >= 1
 
-    # 2. Live IoT Simulator tick
+    # 2. Isolated Live IoT Simulator tick writes only to PREDICTIQ-DEMO
     sim_resp = client.post(
         "/api/v1/predictions/simulate-tick/",
-        {"machine_id": machine_id, "mode": "stress"},
+        {"mode": "stress"},
         format="json",
     )
-    assert sim_resp.status_code == 201
+    assert sim_resp.status_code == 201, sim_resp.data
     assert sim_resp.data["sensor_reading"] is not None
-    assert sim_resp.data["prediction"]["machine"] == machine_id
+    assert sim_resp.data["prediction"]["machine"] != machine_id
+    assert sim_resp.data["prediction"]["is_demo_machine"] is True
+    assert sim_resp.data["prediction"]["data_source"] == "simulator"
     assert len(sim_resp.data["recommendations"]) >= 1
 
     # 3. Bulk CSV Sample Download & Batch Scoring
@@ -441,11 +359,12 @@ def test_new_features_recommendations_simulator_batch_reports_and_model_comparis
     assert batch_resp.data["summary"]["critical_count"] >= 1
     assert len(batch_resp.data["results"]) == 6
 
-    # 4. CSV & PDF Health Report Exports
+    # 4. CSV & PDF Health Report Exports exclude demo machine and include production CNC-950
     csv_export = client.get("/api/v1/predictions/reports/export/?export_format=csv")
     assert csv_export.status_code == 200
     assert "text/csv" in csv_export["Content-Type"]
     assert b"CNC-950" in csv_export.content
+    assert b"PREDICTIQ-DEMO" not in csv_export.content
 
     pdf_export = client.get(f"/api/v1/predictions/reports/export/?export_format=pdf&machine_id={machine_id}")
     assert pdf_export.status_code == 200
@@ -455,7 +374,7 @@ def test_new_features_recommendations_simulator_batch_reports_and_model_comparis
     # 5. Model Comparison API
     comp_resp = client.get("/api/v1/models/comparison/")
     assert comp_resp.status_code == 200
-    assert set(["LogisticRegression", "RandomForest", "XGBoost"]).issubset(
+    assert {"LogisticRegression", "RandomForest", "XGBoost"}.issubset(
         comp_resp.data["phase1_ml"]["test_metrics"].keys()
     )
-    assert set(["ANN", "LSTM"]).issubset(comp_resp.data["phase2_dl"]["models"].keys())
+    assert {"ANN", "LSTM"}.issubset(comp_resp.data["phase2_dl"]["models"].keys())

@@ -1,4 +1,4 @@
-"""Serializers for ML Failure Prediction, DL RUL Prediction, and SHAP Explanations."""
+"""Serializers for ML Failure Prediction, DL RUL Prediction, Previews, and SHAP."""
 
 from rest_framework import serializers
 
@@ -43,6 +43,13 @@ class RulPredictionRequestSerializer(serializers.Serializer):
                 "Provide either 'sequence' (list of sensor cycles) or 'sample_engine_id' (1-100)."
             )
         return attrs
+
+
+class RulPreviewRequestSerializer(serializers.Serializer):
+    """Validates zero-persistence NASA C-MAPSS sample preview requests."""
+
+    engine_id = serializers.IntegerField(min_value=1, max_value=100)
+    model_type = serializers.ChoiceField(choices=["LSTM", "ANN"], default="LSTM", required=False)
 
 
 class PredictionExplanationSerializer(serializers.ModelSerializer):
@@ -93,6 +100,7 @@ class PredictionSerializer(serializers.ModelSerializer):
 
     machine_code = serializers.CharField(source="machine.machine_code", read_only=True)
     machine_name = serializers.CharField(source="machine.name", read_only=True)
+    is_demo_machine = serializers.BooleanField(source="machine.is_demo", read_only=True)
     model_name = serializers.CharField(source="model_version.model_name", read_only=True, default="")
     model_version_str = serializers.CharField(
         source="model_version.version", read_only=True, default=""
@@ -106,6 +114,7 @@ class PredictionSerializer(serializers.ModelSerializer):
             "machine",
             "machine_code",
             "machine_name",
+            "is_demo_machine",
             "sensor_reading",
             "model_version",
             "model_name",
@@ -116,6 +125,7 @@ class PredictionSerializer(serializers.ModelSerializer):
             "predicted_rul",
             "rul_unit",
             "health_status",
+            "data_source",
             "input_payload",
             "has_explanation",
             "created_at",

@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounts.models import AppUser
 from apps.alerts.models import Alert
 from apps.alerts.service import evaluate_and_create_alert
+from apps.machines.health import recalculate_machine_health
 from apps.machines.models import Machine, MaintenanceRecord
 from apps.model_management.models import ModelVersion
 from apps.predictions.models import Prediction, PredictionExplanation
@@ -158,6 +159,7 @@ class Command(BaseCommand):
                     rotational_speed_rpm=r["rpm"],
                     torque_nm=r["torque"],
                     tool_wear_min=r["wear"],
+                    data_source="seed",
                     recorded_at=recorded_at,
                 )
                 last_payload = {
@@ -180,6 +182,7 @@ class Command(BaseCommand):
                 predicted_failure=ml_res["predicted_failure"],
                 failure_probability=ml_res["failure_probability"],
                 health_status=ml_res["health_status"],
+                data_source="seed",
                 input_payload=last_payload,
                 created_by=demo_user,
             )
@@ -200,6 +203,7 @@ class Command(BaseCommand):
                     f"{ml_res['model_name']} v{ml_res['model_version']} flagged "
                     f"{ml_res['health_status']} failure risk (probability={prob_pct})."
                 ),
+                data_source="seed",
             )
 
             # 2. Real Phase 2 DL RUL Prediction on real NASA FD001 engine sequence
@@ -212,6 +216,7 @@ class Command(BaseCommand):
                 predicted_rul=dl_res["predicted_rul"],
                 rul_unit=dl_res["rul_unit"],
                 health_status=dl_res["health_status"],
+                data_source="seed",
                 input_payload={
                     "sample_engine_id": item["cmapss_engine_id"],
                     "cycles_observed": dl_res["cycles_observed"],
@@ -228,25 +233,10 @@ class Command(BaseCommand):
                     f"{dl_res['model_name']} ({dl_res['model_version']}) estimated "
                     f"RUL = {dl_res['predicted_rul']} {dl_res['rul_unit']}."
                 ),
+                data_source="seed",
             )
 
-            # Update machine status using worst severity between ML and DL
-            worst_status = max(
-                ml_res["health_status"],
-                dl_res["health_status"],
-                key=lambda s: SEVERITY_RANK.get(s, 0),
-            )
-            machine.last_failure_probability = ml_res["failure_probability"]
-            machine.last_predicted_rul = dl_res["predicted_rul"]
-            machine.status = worst_status
-            machine.save(
-                update_fields=[
-                    "last_failure_probability",
-                    "last_predicted_rul",
-                    "status",
-                    "updated_at",
-                ]
-            )
+            machine = recalculate_machine_health(machine.id)
 
             MaintenanceRecord.objects.create(
                 machine=machine,

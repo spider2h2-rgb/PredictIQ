@@ -9,6 +9,13 @@ from apps.machines.models import Machine
 class SensorReading(models.Model):
     """Industrial sensor telemetry reading linked to a Machine."""
 
+    DATA_SOURCE_CHOICES = [
+        ("production", "Production"),
+        ("simulator", "Simulator"),
+        ("seed", "Seed"),
+        ("legacy", "Legacy"),
+    ]
+
     machine = models.ForeignKey(
         Machine, on_delete=models.CASCADE, related_name="sensor_readings"
     )
@@ -18,6 +25,9 @@ class SensorReading(models.Model):
     rotational_speed_rpm = models.IntegerField()
     torque_nm = models.FloatField()
     tool_wear_min = models.IntegerField()
+    data_source = models.CharField(
+        max_length=20, choices=DATA_SOURCE_CHOICES, default="legacy", db_index=True
+    )
     recorded_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
 

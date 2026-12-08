@@ -219,9 +219,9 @@
       const toast = document.getElementById("simToast");
       toast.classList.remove("hidden");
       toast.innerHTML = `
-        <strong>Live Stream Tick:</strong> ${window.PredictIQ.escapeHtml(p.machine_code)} ·
-        Failure Risk: <strong>${window.PredictIQ.formatProb(p.failure_probability)}</strong> (${p.health_status})
-        ${res.alert ? " · <span class='text-rose-300 font-semibold'>ALERT TRIGGERED</span>" : ""}
+        <strong>Isolated Simulator (${window.PredictIQ.escapeHtml(p.machine_code)}):</strong>
+        Failure Risk: <strong>${window.PredictIQ.formatProb(p.failure_probability)}</strong> (${p.health_status}) —
+        Production fleet KPIs unchanged.
       `;
       await loadDashboard();
     } catch (err) {

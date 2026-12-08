@@ -1,6 +1,6 @@
 {% extends "layouts/dashboard_base.html" %}
 {% block title %}Machine Detail — PredictIQ{% endblock %}
-{% block page_title %}Machine Health & Maintenance{% endblock %}
+{% block page_title %}Machine Health, Inspections & Maintenance{% endblock %}
 
 {% block content %}
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -16,11 +16,16 @@
 </div>
 
 <div id="detailError" class="mb-4 hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+<div id="detailSuccess" class="mb-4 hidden rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"></div>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
   <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
     <h3 class="text-sm font-semibold text-white">Machine Profile</h3>
     <div id="machineProfile" class="mt-4 space-y-2 text-sm text-slate-300">Loading...</div>
+    <div class="mt-4 border-t border-slate-800 pt-3">
+      <div class="text-xs font-semibold uppercase text-slate-400">Open Alerts</div>
+      <div id="openAlertsBox" class="mt-2 space-y-2 text-xs">Loading...</div>
+    </div>
   </div>
 
   <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -29,20 +34,39 @@
   </div>
 
   <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
-    <h3 class="text-sm font-semibold text-white">Log Maintenance Activity</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="maintFormTitle" class="text-sm font-semibold text-white">Log Maintenance / Inspection</h3>
+      <button id="clearInspectionBtn" type="button" class="hidden text-xs text-slate-400 hover:text-white">New Log</button>
+    </div>
     <form id="maintForm" class="mt-4 space-y-3">
+      <input type="hidden" id="activeInspectionId" value="" />
       <div>
-        <label class="block text-xs font-medium text-slate-300">Maintenance Type</label>
+        <label class="block text-xs font-medium text-slate-300">Linked Alert (Optional)</label>
+        <select id="maintAlertSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
+          <option value="">No linked alert (routine maintenance)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Action Taken / Maintenance Type</label>
         <input id="maintType" type="text" required placeholder="e.g. Tool Replacement"
           class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-300">Inspection Outcome</label>
+        <select id="maintOutcome" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+          <option value="PENDING">Inspection in progress</option>
+          <option value="FAULT_FOUND">Fault found</option>
+          <option value="NO_FAULT_FOUND">No fault found</option>
+          <option value="FOLLOW_UP_NEEDED">Follow-up needed</option>
+        </select>
       </div>
       <div>
         <label class="block text-xs font-medium text-slate-300">Notes</label>
         <textarea id="maintNotes" rows="2" placeholder="Inspection findings..."
           class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"></textarea>
       </div>
-      <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
-        Save Maintenance Log
+      <button id="maintSubmitBtn" type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+        Save Maintenance Record
       </button>
     </form>
   </div>
@@ -54,55 +78,174 @@
 </div>
 
 <div class="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-5">
-  <h3 class="text-sm font-semibold text-white">Maintenance History</h3>
-  <div id="maintHistory" class="mt-4 space-y-2 text-sm text-slate-300">Loading...</div>
+  <h3 class="text-sm font-semibold text-white">Inspections &amp; Maintenance History</h3>
+  <div id="maintHistory" class="mt-4 space-y-3 text-sm text-slate-300">Loading...</div>
 </div>
 {% endblock %}
 
 {% block page_scripts %}
 <script>
   const MACHINE_ID = Number("{{ machine_id }}");
+  let cachedMaintenance = [];
+
+  function showDetailSuccess(msg) {
+    const el = document.getElementById("detailSuccess");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function populateInspectionForm(record) {
+    document.getElementById("activeInspectionId").value = record.id;
+    document.getElementById("maintFormTitle").textContent = `Inspection #${record.id}`;
+    document.getElementById("maintSubmitBtn").textContent = "Update Inspection Outcome";
+    document.getElementById("clearInspectionBtn").classList.remove("hidden");
+    document.getElementById("maintType").value = record.maintenance_type || "";
+    document.getElementById("maintNotes").value = record.notes || "";
+    document.getElementById("maintOutcome").value = record.outcome || "PENDING";
+    const sel = document.getElementById("maintAlertSelect");
+    if (record.alert) {
+      if (![...sel.options].some((o) => o.value === String(record.alert))) {
+        const opt = document.createElement("option");
+        opt.value = String(record.alert);
+        opt.textContent = `[${record.alert_severity || "ALERT"}] ${record.alert_title || `Alert #${record.alert}`}`;
+        sel.appendChild(opt);
+      }
+      sel.value = String(record.alert);
+    } else {
+      sel.value = "";
+    }
+  }
+
+  function clearInspectionForm() {
+    document.getElementById("activeInspectionId").value = "";
+    document.getElementById("maintFormTitle").textContent = "Log Maintenance / Inspection";
+    document.getElementById("maintSubmitBtn").textContent = "Save Maintenance Record";
+    document.getElementById("clearInspectionBtn").classList.add("hidden");
+    document.getElementById("maintForm").reset();
+  }
+
+  window.startAlertInspection = async function (alertId) {
+    try {
+      const res = await window.PredictIQ.request(`/alerts/${alertId}/start-inspection/`, { method: "POST" });
+      await loadDetail();
+      populateInspectionForm(res.inspection);
+      showDetailSuccess(res.resumed ? `Resumed inspection #${res.inspection.id}.` : `Started inspection #${res.inspection.id}.`);
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  };
+
+  window.resolveMachineAlert = async function (alertId) {
+    try {
+      await window.PredictIQ.request(`/alerts/${alertId}/resolve/`, { method: "PATCH" });
+      await loadDetail();
+      showDetailSuccess(`Alert #${alertId} resolved and machine health recalculated.`);
+    } catch (err) {
+      const el = document.getElementById("detailError");
+      el.textContent = err.message;
+      el.classList.remove("hidden");
+    }
+  };
 
   async function loadDetail() {
     try {
       const data = await window.PredictIQ.request(`/machines/${MACHINE_ID}/health/`);
       const m = data.machine;
       document.getElementById("machineProfile").innerHTML = `
-        <div class="flex justify-between"><span>Code:</span><span class="font-semibold text-white">${window.PredictIQ.escapeHtml(m.machine_code)}</span></div>
+        <div class="flex justify-between"><span>Code:</span><span class="font-semibold text-white">${window.PredictIQ.escapeHtml(m.machine_code)} ${m.is_demo ? window.PredictIQ.sourceBadge("simulator") : ""}</span></div>
         <div class="flex justify-between"><span>Name:</span><span>${window.PredictIQ.escapeHtml(m.name)}</span></div>
         <div class="flex justify-between"><span>Type:</span><span>${m.machine_type}</span></div>
         <div class="flex justify-between"><span>Location:</span><span>${window.PredictIQ.escapeHtml(m.location)}</span></div>
-        <div class="flex justify-between"><span>Status:</span><span>${window.PredictIQ.statusBadge(m.status)}</span></div>
+        <div class="flex justify-between"><span>Overall Status:</span><span>${window.PredictIQ.statusBadge(m.status)}</span></div>
       `;
 
       const ml = data.latest_ml_prediction;
       const dl = data.latest_dl_prediction;
       document.getElementById("machineAiHealth").innerHTML = `
         <div class="rounded-lg border border-slate-800 bg-slate-950 p-3">
-          <div class="text-xs uppercase text-slate-400">Phase 1 ML (Failure Risk)</div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase text-slate-400">Phase 1 ML (Failure Risk)</span>
+            ${ml ? window.PredictIQ.statusBadge(ml.health_status) : ""}
+          </div>
           <div class="mt-1 font-semibold text-white">${ml ? window.PredictIQ.formatProb(ml.failure_probability) : "Not run yet"}</div>
+          <div class="mt-1 text-xs text-slate-400">${ml ? `${window.PredictIQ.escapeHtml(ml.model_name)} ${window.PredictIQ.escapeHtml(ml.model_version)} · ${window.PredictIQ.formatDate(ml.created_at)}` : "No timestamp yet"}</div>
         </div>
         <div class="rounded-lg border border-slate-800 bg-slate-950 p-3">
-          <div class="text-xs uppercase text-slate-400">Phase 2 DL (Remaining Useful Life)</div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase text-slate-400">Phase 2 DL (Remaining Useful Life)</span>
+            ${dl ? window.PredictIQ.statusBadge(dl.health_status) : ""}
+          </div>
           <div class="mt-1 font-semibold text-white">${dl ? `${dl.predicted_rul} ${dl.rul_unit}` : "Not run yet"}</div>
+          <div class="mt-1 text-xs text-slate-400">${dl ? `${window.PredictIQ.escapeHtml(dl.model_name)} ${window.PredictIQ.escapeHtml(dl.model_version)} · ${window.PredictIQ.formatDate(dl.created_at)}` : "No timestamp yet"}</div>
         </div>
         <div class="text-xs text-slate-400">Open Alerts: <span class="font-semibold text-amber-300">${data.unresolved_alerts_count}</span></div>
       `;
 
-      document.getElementById("machineRecommendations").innerHTML = window.PredictIQ.renderRecommendations(data.recommendations || []);
+      const openAlerts = data.unresolved_alerts || [];
+      const alertSelect = document.getElementById("maintAlertSelect");
+      alertSelect.innerHTML = `<option value="">No linked alert (routine maintenance)</option>` +
+        openAlerts.map((a) => `<option value="${a.id}">[${a.severity}] ${window.PredictIQ.escapeHtml(a.title)}</option>`).join("");
 
-      const logs = data.recent_maintenance || [];
-      document.getElementById("maintHistory").innerHTML = logs.length
-        ? logs.map((l) => `
-            <div class="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5">
-              <div class="flex justify-between font-medium text-white">
-                <span>${window.PredictIQ.escapeHtml(l.maintenance_type)}</span>
-                <span class="text-xs text-slate-400">${window.PredictIQ.formatDate(l.performed_at)}</span>
+      document.getElementById("openAlertsBox").innerHTML = openAlerts.length
+        ? openAlerts.map((a) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2">
+              <div>
+                ${window.PredictIQ.statusBadge(a.severity)}
+                <span class="ml-1 font-medium text-white">${window.PredictIQ.escapeHtml(a.title)}</span>
               </div>
-              <div class="text-xs text-slate-400">${window.PredictIQ.escapeHtml(l.notes || "No notes")}</div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="startAlertInspection(${a.id})" class="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25">
+                  ${a.active_inspection_id ? "Resume" : "Inspect"}
+                </button>
+                <button type="button" onclick="resolveMachineAlert(${a.id})" class="rounded bg-emerald-500 px-2 py-0.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400">
+                  Resolve
+                </button>
+              </div>
             </div>
           `).join("")
+        : `<p class="text-slate-500">No open alerts.</p>`;
+
+      document.getElementById("machineRecommendations").innerHTML = window.PredictIQ.renderRecommendations(data.recommendations || []);
+
+      cachedMaintenance = data.recent_maintenance || [];
+      document.getElementById("maintHistory").innerHTML = cachedMaintenance.length
+        ? cachedMaintenance.map((l) => {
+            const sr = l.first_sensor_after_maintenance;
+            const postReadingHtml = sr
+              ? `<span class="text-emerald-300">First reading after maintenance: Torque ${sr.torque_nm} Nm, Wear ${sr.tool_wear_min} min, ${sr.rotational_speed_rpm} RPM (${window.PredictIQ.formatDate(sr.recorded_at)})</span>`
+              : `<span class="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300">Awaiting next reading</span>`;
+
+            const alertHtml = l.alert
+              ? `<span class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-200">Alert: ${window.PredictIQ.escapeHtml(l.alert_title || `#${l.alert}`)} (${l.alert_is_resolved ? "Resolved" : "Open"})</span>`
+              : "";
+
+            return `
+              <div class="rounded-lg border border-slate-800 bg-slate-950 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-white">${window.PredictIQ.escapeHtml(l.maintenance_type)}</span>
+                    ${window.PredictIQ.outcomeBadge(l.outcome, l.outcome_display)}
+                    ${alertHtml}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">${window.PredictIQ.formatDate(l.completed_at || l.performed_at)}</span>
+                    <button type="button" onclick="editInspectionById(${l.id})" class="text-xs font-medium text-sky-400 hover:underline">Edit</button>
+                  </div>
+                </div>
+                <div class="mt-1 text-xs text-slate-300">${window.PredictIQ.escapeHtml(l.notes || "No notes recorded")}</div>
+                <div class="mt-2 text-xs">${postReadingHtml}</div>
+              </div>
+            `;
+          }).join("")
         : `<p class="text-slate-400">No maintenance logs recorded yet.</p>`;
+
+      const qInspection = new URLSearchParams(window.location.search).get("inspection");
+      if (qInspection && !document.getElementById("activeInspectionId").value) {
+        const match = cachedMaintenance.find((r) => String(r.id) === qInspection);
+        if (match) populateInspectionForm(match);
+      }
     } catch (err) {
       const el = document.getElementById("detailError");
       el.textContent = err.message;
@@ -110,18 +253,39 @@
     }
   }
 
+  window.editInspectionById = function (recordId) {
+    const rec = cachedMaintenance.find((r) => r.id === recordId);
+    if (rec) populateInspectionForm(rec);
+  };
+
+  document.getElementById("clearInspectionBtn").addEventListener("click", clearInspectionForm);
+
   document.getElementById("maintForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const activeId = document.getElementById("activeInspectionId").value;
+    const alertVal = document.getElementById("maintAlertSelect").value;
+    const payload = {
+      maintenance_type: document.getElementById("maintType").value.trim(),
+      notes: document.getElementById("maintNotes").value.trim(),
+      outcome: document.getElementById("maintOutcome").value,
+      alert: alertVal ? Number(alertVal) : null,
+    };
     try {
-      await window.PredictIQ.request(`/machines/${MACHINE_ID}/maintenance/`, {
-        method: "POST",
-        body: JSON.stringify({
-          maintenance_type: document.getElementById("maintType").value.trim(),
-          notes: document.getElementById("maintNotes").value.trim(),
-          performed_at: new Date().toISOString(),
-        }),
-      });
-      document.getElementById("maintForm").reset();
+      if (activeId) {
+        await window.PredictIQ.request(`/machines/${MACHINE_ID}/maintenance/${activeId}/`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        showDetailSuccess(`Inspection #${activeId} updated (alert remains explicit to resolve).`);
+      } else {
+        payload.performed_at = new Date().toISOString();
+        await window.PredictIQ.request(`/machines/${MACHINE_ID}/maintenance/`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        showDetailSuccess("Maintenance record saved.");
+      }
+      clearInspectionForm();
       await loadDetail();
     } catch (err) {
       const el = document.getElementById("detailError");
